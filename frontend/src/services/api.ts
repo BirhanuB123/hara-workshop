@@ -1,22 +1,6 @@
 import axios from 'axios';
+import { resolveBaseUrl } from '../utils/apiBase';
 
-const resolveBaseUrl = (): string => {
-  const envUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL;
-  if (envUrl) {
-    const cleanUrl = envUrl.trim().replace(/\/+$/, '');
-    return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
-  }
-  // In production builds (or when hosted outside localhost), default directly to live Render backend
-  if (
-    import.meta.env.PROD ||
-    (typeof window !== 'undefined' &&
-     window.location.hostname !== 'localhost' &&
-     window.location.hostname !== '127.0.0.1')
-  ) {
-    return 'https://hara-workshop.onrender.com/api';
-  }
-  return '/api';
-};
 
 export const api = axios.create({
   baseURL: resolveBaseUrl(),

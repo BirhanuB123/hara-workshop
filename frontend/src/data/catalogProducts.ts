@@ -1,6 +1,7 @@
 import { Product } from '../types';
+import { withSiteImages } from '../utils/siteImages';
 
-export const CATALOG_PRODUCTS: Product[] = [
+const RAW_CATALOG_PRODUCTS: Product[] = [
   {
     "id": "37cb236d-f0a9-4fb4-b874-80fa1ef0f6b8",
     "name": "Industrial Mesh & Wood Armoire",
@@ -4502,3 +4503,6 @@ export const CATALOG_PRODUCTS: Product[] = [
     "updated_at": "2026-10-09T11:40:34.941068+03:00"
   }
 ];
+
+// Image paths are swapped for their database (Cloudinary) URLs once the site-image map is loaded.
+export const CATALOG_PRODUCTS: Product[] = withSiteImages(RAW_CATALOG_PRODUCTS);

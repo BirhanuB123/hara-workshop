@@ -14,7 +14,8 @@ import { useLanguageStore } from '../../store/languageStore';
 import { useProductOrderStore } from '../../store/productOrderStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { productsApi, extractResults } from '../../services/api';
-import { getProductImageUrl } from '../../utils/productUtils';
+import { getProductImageUrl } from '../../utils/productUtils';
+import { img } from '../../utils/siteImages';
 
 interface CategoryConfig {
   id: string;
@@ -373,7 +374,7 @@ export const WorkshopCatalog: React.FC<WorkshopCatalogProps> = ({ products: prop
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 if (!target.src.includes('hara-official-logo')) {
-                  target.src = '/hara-official-logo.png';
+                  target.src = img('/hara-official-logo.png');
                 }
               }}
             />
@@ -465,12 +466,12 @@ export const WorkshopCatalog: React.FC<WorkshopCatalogProps> = ({ products: prop
         {/* Cover Photo */}
         <div className="h-36 sm:h-40 w-full bg-lime overflow-hidden relative">
           <img
-            src={`/images/categories/${cat.cover}`}
+            src={img(`/images/categories/${cat.cover}`)}
             alt={catTitle}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
               const target = e.target as HTMLImageElement;
-              target.src = '/hara-official-logo.png';
+              target.src = img('/hara-official-logo.png');
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-stone-900/40 via-transparent to-transparent" />

@@ -14,6 +14,7 @@ Replacement for the Django backend. Same `/api` URLs and JSON shapes, so the Rea
 | `POST /api/quotations/` (validation, file checks, Cloudinary, numbering, price baseline, Telegram link) | Done, tested without files; file upload needs Cloudinary keys |
 | Data copy Django → Neon (`npm run db:copy`) | Done, tested between two local databases |
 | Media copy to Cloudinary (`npm run media:upload`) | Written, not tested (needs your keys) |
+| Frontend images → Cloudinary + `site_images` table (`npm run images:migrate`, `GET /api/site-images/`) | Done; endpoint and loader tested, upload step needs your Cloudinary keys |
 | JWT login, staff write endpoints, orders, production, inventory, messaging, notifications, reports, Telegram bot webhook | Not started |
 
 ## First run
@@ -24,7 +25,9 @@ npm install                     # also runs `prisma generate`
 npm run db:push                 # creates the tables in Neon from prisma/schema.prisma
 SOURCE_DATABASE_URL=postgres://...django-db... npm run db:copy -- --dry   # row counts only
 SOURCE_DATABASE_URL=postgres://...django-db... npm run db:copy            # copy the data
-npm run media:upload -- /path/to/django/media   # images -> Cloudinary (same relative paths)
+npm run media:upload -- /path/to/django/media   # Django uploads -> Cloudinary (same relative paths)
+npm run images:migrate -- ../frontend/public --dry   # frontend images: list what will move
+npm run images:migrate -- ../frontend/public         # upload them + write the site_images rows
 npm run dev                     # http://localhost:8000
 ```
 
@@ -68,3 +71,11 @@ The repo includes a `Dockerfile` and `railway.json` (health check on `/health`, 
 6. Check `https://<domain>/health` and `https://<domain>/api/products/`.
 7. **Vercel (frontend):** set `VITE_API_URL=https://<domain>/api` and redeploy.
 8. Keep the old Render service running until the new one has served real traffic for a few days, then remove it.
+
+## Moving the frontend's own images into the database
+
+Logos, background photos, category covers, service heroes and the 90 SKU-named product photos (about 47 MB) used to ship inside `frontend/public`.
+
+1. `npm run images:migrate -- ../frontend/public` uploads each file to Cloudinary (max 1600 px wide, automatic format and quality) and stores `original path -> Cloudinary URL` in `site_images`. Product photos named after a SKU are also added to that product's gallery when it has none.
+2. The frontend calls `GET /api/site-images/` once at start-up and swaps its built-in paths for those URLs (`src/utils/siteImages.ts`). The map is cached in the browser, so repeat visits do not wait for the API. A path with no row, or an unreachable API, falls back to the original file, so nothing breaks half-way.
+3. After checking a Vercel preview, delete `frontend/public/images` (keep the favicons and the two logos if you want an offline fallback) and redeploy.

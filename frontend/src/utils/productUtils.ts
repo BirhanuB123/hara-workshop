@@ -1,14 +1,15 @@
 import { Product, Service } from '../types';
-import { getMediaUrl } from './media';
+import { getMediaUrl } from './media';
+import { img } from './siteImages';
 
 /**
  * Verified static public asset paths for primary workshop services
  */
 export const OFFICIAL_SERVICE_IMAGES: Record<string, string> = {
-  'metal-works': '/images/services/service-metal-works.jpg',
-  'wood-works': '/images/services/service-wood-works.jpg',
-  'hybrid-metal-wood': '/images/services/service-hybrid-works.jpg',
-  'hybrid-metal-wood-construction': '/images/services/service-hybrid-works.jpg',
+  'metal-works': img('/images/services/service-metal-works.jpg'),
+  'wood-works': img('/images/services/service-wood-works.jpg'),
+  'hybrid-metal-wood': img('/images/services/service-hybrid-works.jpg'),
+  'hybrid-metal-wood-construction': img('/images/services/service-hybrid-works.jpg'),
 };
 
 /**
@@ -111,7 +112,7 @@ export const getOfficialProductImage = (sku?: string | null): string | null => {
   const prefix = cleanSku.split('-')[0];
   if (OFFICIAL_SKU_PREFIXES.has(prefix)) {
     const ext = OFFICIAL_PRODUCT_EXTENSIONS[cleanSku] || 'jpg';
-    return `/images/services/${cleanSku}.${ext}`;
+    return img(`/images/services/${cleanSku}.${ext}`);
   }
   return null;
 };
@@ -158,7 +159,7 @@ export const resolveProductImagePath = (raw?: string | null): string | null => {
  * Guaranteed never to return a generic workshop hero photo as a product fallback.
  */
 export const getProductImageUrl = (prod: Partial<Product> | null | undefined): string => {
-  if (!prod) return '/hara-official-logo.png';
+  if (!prod) return img('/hara-official-logo.png');
 
   // 1. Check explicit primary_image first (supports admin overrides & static catalog URLs)
   const resolvedPrimary = resolveProductImagePath(prod.primary_image);
@@ -177,7 +178,7 @@ export const getProductImageUrl = (prod: Partial<Product> | null | undefined): s
   }
 
   // 4. Default to official neutral workshop branding logo (never generic workshop photo)
-  return '/hara-official-logo.png';
+  return img('/hara-official-logo.png');
 };
 
 /**

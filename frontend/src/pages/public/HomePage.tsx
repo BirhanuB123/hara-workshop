@@ -1,14 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, MapPin } from 'lucide-react';
+import { ArrowRight, Phone, MapPin } from 'lucide-react';
 import { productsApi, extractResults } from '../../services/api';
 import { Product } from '../../types';
-import { WorkshopCatalog } from '../../components/products/WorkshopCatalog';
 import { useLanguageStore } from '../../store/languageStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
+import { getProductImageUrl } from '../../utils/productUtils';
+import { img } from '../../utils/siteImages';
+
+const TILES = [
+  { to: '/products?service=metal-works', photo: '/images/services/service-metal-works.jpg', en: 'Metal Works', am: 'የብረት ሥራ' },
+  { to: '/products?service=wood-works', photo: '/images/services/service-wood-works.jpg', en: 'Wood Works', am: 'የእንጨት ሥራ' },
+  { to: '/products?service=hybrid-metal-wood', photo: '/images/services/service-hybrid-works.jpg', en: 'Metal + Wood', am: 'ብረት + እንጨት' },
+];
+const GROUPS = ['METAL_WORKS', 'WOOD_WORKS', 'HYBRID_METAL_WOOD'];
+
+/** Two featured products per material, so the grid always shows the full range. */
+function pickFeatured(products: Product[]): Product[] {
+  const usable = products.filter((p) => p.is_active !== false && getProductImageUrl(p));
+  const out: Product[] = [];
+  for (const g of GROUPS) {
+    const inGroup = usable.filter((p) => p.service_category === g);
+    out.push(...[...inGroup.filter((p) => p.is_featured), ...inGroup.filter((p) => !p.is_featured)].slice(0, 2));
+  }
+  return out;
+}
 
 export const HomePage: React.FC = () => {
   const { t, language } = useLanguageStore();
+  const am = language === 'am';
   const [products, setProducts] = useState<Product[]>(CATALOG_PRODUCTS);
 
   useEffect(() => {
@@ -23,100 +43,114 @@ export const HomePage: React.FC = () => {
     })();
   }, []);
 
-  const steps = [1, 2, 3, 4].map((n) => ({
-    title: t(`home.step${n}Title`),
-    desc: t(`home.step${n}Desc`),
-  }));
+  const featured = useMemo(() => pickFeatured(products), [products]);
+  const steps = [1, 2, 3, 4].map((n) => ({ title: t(`home.step${n}Title`), desc: t(`home.step${n}Desc`) }));
 
   return (
     <div>
-      {/* Hero: steel meets timber along a single red seam */}
-      <section className="relative grid lg:grid-cols-2 min-h-[600px] lg:min-h-[680px]">
-        <div className="bg-brushed-steel text-white flex items-center px-6 sm:px-12 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] lg:pr-16 py-16 order-2 lg:order-1">
-          <div className="max-w-xl">
-            <p className="text-sm text-forge-200">{t('home.heroTagline')}</p>
-            <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[3.6rem] font-medium leading-[1.08]">
-              {t('home.heroHeadline')}
-            </h1>
-            <p className="mt-6 text-base leading-relaxed text-forge-200 max-w-md">{t('home.heroSubtext')}</p>
-            <div className="mt-9 flex flex-wrap gap-4">
+      {/* Hero: metal | wood, joined by one red seam */}
+      <section className="relative isolate overflow-hidden bg-forge text-white">
+        <div className="grid grid-cols-2 h-[78vh] min-h-[540px] max-h-[760px]">
+          <img src={img('/images/services/service-metal-works.jpg')} alt="" fetchPriority="high" className="w-full h-full object-cover" />
+          <img src={img('/images/backgrounds/bg-wood-craft.jpg')} alt="" fetchPriority="high" className="w-full h-full object-cover" />
+        </div>
+        <span aria-hidden className="absolute top-0 bottom-0 left-1/2 -ml-[2px] w-1 bg-brand-red origin-top animate-seam" />
+        <div className="absolute inset-0 bg-gradient-to-t from-forge via-forge/60 to-forge/10" />
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-14">
+            <h1 className="max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-medium leading-[1.1]">{t('home.heroHeadline')}</h1>
+            <p className="mt-4 max-w-xl text-sm sm:text-base text-forge-200 hidden sm:block">{t('home.heroSubtext')}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/request-quote" className="bg-brand-red hover:bg-brand-red-light text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
                 {t('home.heroCtaQuote')}
               </Link>
-              <Link to="/products" className="border border-forge-400 hover:border-white text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+              <Link to="/products" className="bg-white/10 backdrop-blur border border-white/40 hover:bg-white/20 text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
                 {t('home.heroCtaExplore')}
               </Link>
             </div>
           </div>
         </div>
-
-        <div className="relative order-1 lg:order-2 min-h-[280px]">
-          <img src="/images/backgrounds/bg-wood-craft.jpg" alt="Hara Workshop carpentry and metal atelier"
-            className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-timber/30" />
-        </div>
-        {/* The seam: one orchestrated load moment */}
-        <span aria-hidden className="hidden lg:block absolute top-0 bottom-0 left-1/2 -ml-[2px] w-1 bg-brand-red origin-top animate-seam" />
       </section>
 
-      {/* Trust facts, stated plainly */}
-      <section className="bg-forge text-forge-200 border-t border-forge-700">
-        <ul className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 grid sm:grid-cols-3 gap-3 text-sm">
-          <li>{t('home.trustProjects')}</li>
-          <li>{t('home.trustQuality')}</li>
-          <li>{t('home.trustControl')}</li>
-        </ul>
-      </section>
-
-      {/* Two materials */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-2xl">
-          <h2 className="text-3xl sm:text-4xl font-medium">{t('home.capabilitiesTitle')}</h2>
-          <p className="mt-4 text-forge-700 leading-relaxed">{t('home.capabilitiesSubtitle')}</p>
-        </div>
-        <div className="mt-12 grid md:grid-cols-2 gap-6">
-          {[
-            { img: '/images/categories/cover-metal-gates.jpg', to: '/services', label: language === 'am' ? 'ብረት' : 'Metal', tone: 'bg-forge' },
-            { img: '/images/categories/cover-wooden-doors.jpg', to: '/products', label: language === 'am' ? 'እንጨት' : 'Wood', tone: 'bg-timber' },
-          ].map((m) => (
-            <Link key={m.label} to={m.to} className="group relative block aspect-[4/3] overflow-hidden rounded-sm">
-              <img src={m.img} alt={m.label} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
-              <div className={`absolute inset-x-0 bottom-0 ${m.tone} px-6 py-5`}>
-                <span className="font-display text-3xl text-white">{m.label}</span>
+      {/* Three materials */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <h2 className="max-w-2xl text-3xl sm:text-4xl font-medium">{t('home.capabilitiesTitle')}</h2>
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+          {TILES.map((tile) => (
+            <Link key={tile.to} to={tile.to} className="group relative block aspect-[16/10] sm:aspect-[4/5] overflow-hidden rounded-sm bg-forge">
+              <img src={img(tile.photo)} alt="" loading="lazy" decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-forge/85 via-transparent to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between text-white">
+                <span className="font-display text-2xl sm:text-3xl">{am ? tile.am : tile.en}</span>
+                <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Workflow: a genuine sequence, so numbered */}
-      <section className="bg-lime-50 border-y border-lime-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <h2 className="text-3xl sm:text-4xl font-medium max-w-2xl">{t('home.workflowTitle')}</h2>
-          <p className="mt-4 text-forge-700 max-w-xl">{t('home.workflowSubtitle')}</p>
-          <ol className="mt-12 grid md:grid-cols-4 gap-x-8 gap-y-10 border-t-2 border-forge pt-8">
-            {steps.map((s, i) => (
-              <li key={i}>
-                <span className="font-display text-4xl text-brand-red">{i + 1}</span>
-                <h3 className="mt-3 text-xl font-medium">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-forge-700">{s.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+      {/* Featured products */}
+      {featured.length > 0 && (
+        <section className="bg-lime-50 border-y border-lime-300">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-3xl sm:text-4xl font-medium">{t('products.workshopProducts')}</h2>
+              <Link to="/products" className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-brand-red hover:text-brand-red-dark">
+                {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="mt-10 grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6">
+              {featured.map((p) => {
+                const name = am && p.name_am ? p.name_am : p.name;
+                const price = Number(p.starting_price);
+                return (
+                  <Link key={p.id} to={`/products/${p.sku || p.id}`} className="group block">
+                    <div className="aspect-[4/3] overflow-hidden rounded-sm bg-lime">
+                      <img src={getProductImageUrl(p)} alt={name} loading="lazy" decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    </div>
+                    <h3 className="mt-3 text-base sm:text-lg font-medium leading-snug line-clamp-2">{name}</h3>
+                    {price > 0 && (
+                      <p className="mt-1 leading-tight">
+                        <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
+                        <span className="text-sm font-semibold text-forge tabular-nums whitespace-nowrap">ETB {price.toLocaleString('en-US')}</span>
+                      </p>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+            <Link to="/products" className="sm:hidden mt-10 inline-flex items-center gap-2 text-sm font-semibold text-brand-red">
+              {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Process */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <h2 className="max-w-2xl text-3xl sm:text-4xl font-medium">{t('home.workflowTitle')}</h2>
+        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 border-t-2 border-forge pt-8">
+          {steps.map((s, i) => (
+            <li key={i}>
+              <span className="font-display text-4xl text-brand-red">{i + 1}</span>
+              <h3 className="mt-2 text-lg font-medium">{s.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-forge-700">{s.desc}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <WorkshopCatalog products={products} />
-
-      {/* Visit */}
-      <section className="bg-timber text-timber-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+      {/* One closing action */}
+      <section className="bg-brushed-steel text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
           <div>
-            <h2 className="font-display text-3xl text-white">{t('home.boleArabsaFacility')}</h2>
-            <p className="mt-2 flex items-center gap-2 text-sm"><MapPin className="w-4 h-4" /> {t('navigation.boleLocation')}</p>
-            <a href="tel:+251926629999" className="mt-1 flex items-center gap-2 text-sm hover:text-white"><Phone className="w-4 h-4" /> {t('navigation.phone')}</a>
+            <h2 className="text-3xl sm:text-4xl font-medium">{t('home.heroCtaQuote')}</h2>
+            <p className="mt-3 flex items-center gap-2 text-forge-200 text-sm"><MapPin className="w-4 h-4" /> {t('navigation.boleLocation')}</p>
+            <a href="tel:+251926629999" className="mt-1 flex items-center gap-2 text-forge-200 text-sm hover:text-white"><Phone className="w-4 h-4" /> {t('navigation.phone')}</a>
           </div>
-          <Link to="/request-quote" className="self-start md:self-auto bg-brand-red hover:bg-brand-red-light text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+          <Link to="/request-quote" className="self-start md:self-auto bg-brand-red hover:bg-brand-red-light text-white font-semibold px-8 py-4 rounded-sm transition-colors">
             {t('home.heroCtaQuote')}
           </Link>
         </div>

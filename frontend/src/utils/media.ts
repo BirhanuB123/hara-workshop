@@ -1,10 +1,12 @@
+import { img } from './siteImages';
+
 /**
  * HARA WORKSHOP - Media and File Handling Utilities
  * Provides resilient URL normalization and file download/preview utilities
  * ensuring device-uploaded images and blueprints open seamlessly in the browser.
  */
 
-export function getMediaUrl(url?: string | null): string {
+function getMediaUrlRaw(url?: string | null): string {
   if (!url) return '';
 
   // Return blob or base64 data URLs as-is
@@ -88,4 +90,8 @@ export async function downloadFile(url: string, filename?: string) {
     a.click();
     document.body.removeChild(a);
   }
+}
+
+export function getMediaUrl(url?: string | null): string {
+  return img(getMediaUrlRaw(url));
 }

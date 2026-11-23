@@ -618,3 +618,18 @@ model Notification {
   @@index([user_id])
   @@map("notifications_notification")
 }
+
+/// Images that used to live in frontend/public (logos, covers, backgrounds, product photos).
+/// `key` is the ORIGINAL static path, so the frontend can swap it for `url` without changing its code.
+model SiteImage {
+  id         String   @id @default(uuid()) @db.Uuid
+  key        String   @unique @db.VarChar(300)
+  url        String   @db.VarChar(500)
+  alt        String   @default("") @db.VarChar(255)
+  kind       String   @default("") @db.VarChar(40)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([kind])
+  @@map("site_images")
+}

@@ -12,7 +12,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl, getServiceImageUrl, resolveProductImagePath } from '../../utils/productUtils';
-import { useProductOrderStore } from '../../store/productOrderStore';
+import { useProductOrderStore } from '../../store/productOrderStore';
+import { img } from '../../utils/siteImages';
 
 export interface CategoryCardDef {
   name: string;
@@ -31,7 +32,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Chairs',
       nameAm: 'ወንበሮች',
       slug: 'chairs',
-      coverImage: '/images/categories/cover-chairs.jpg',
+      coverImage: img('/images/categories/cover-chairs.jpg'),
       description: 'Handcrafted solid wood dining, lounge, and accent chairs built with precision joinery.',
       descriptionAm: 'በጥንቃቄ የእንጨት መገጣጠሚያ የተሰሩ ጠንካራ የእንጨት የመመገቢያ፣ የሳሎን እና ልዩ ወንበሮች።',
       productCount: 5,
@@ -41,7 +42,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Tables',
       nameAm: 'ጠረጴዛዎች',
       slug: 'tables',
-      coverImage: '/images/categories/cover-tables.jpg',
+      coverImage: img('/images/categories/cover-tables.jpg'),
       description: 'Custom solid timber dining, coffee, and conference tables crafted from seasoned hardwoods.',
       descriptionAm: 'ከደረቀ ጠንካራ እንጨት የተሰሩ የመመገቢያ፣ የቡና እና የስብሰባ ጠረጴዛዎች።',
       productCount: 5,
@@ -51,7 +52,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Beds',
       nameAm: 'አልጋዎች',
       slug: 'beds',
-      coverImage: '/images/categories/cover-beds.jpg',
+      coverImage: img('/images/categories/cover-beds.jpg'),
       description: 'Modern timber platform beds, floating bedframes, and bespoke master bedroom suites.',
       descriptionAm: 'ዘመናዊ የእንጨት ፕላትፎርም አልጋዎች፣ ተንሳፋፊ አልጋዎች እና ምቹ የመኝታ ክፍሎች።',
       productCount: 5,
@@ -61,7 +62,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Wardrobes',
       nameAm: 'ቁም ሳጥኖች',
       slug: 'wardrobes',
-      coverImage: '/images/categories/cover-wardrobes.jpg',
+      coverImage: img('/images/categories/cover-wardrobes.jpg'),
       description: 'Full-height solid wood wardrobes, built-in closets, and modular timber armoires.',
       descriptionAm: 'ሙሉ ቁመት ያላቸው ጠንካራ የእንጨት ቁም ሳጥኖች እና የልብስ ማስቀመጫዎች።',
       productCount: 5,
@@ -71,7 +72,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Wooden Doors',
       nameAm: 'የእንጨት በሮች',
       slug: 'wooden-doors',
-      coverImage: '/images/categories/cover-wooden-doors.jpg',
+      coverImage: img('/images/categories/cover-wooden-doors.jpg'),
       description: 'Bespoke solid hardwood entrance and interior doors engineered for security and timeless elegance.',
       descriptionAm: 'ለደህንነት እና ለዘላቂ ውበት በጥራት የተሰሩ ጠንካራ የእንጨት ዋና መግቢያ እና የውስጥ በሮች።',
       productCount: 5,
@@ -81,7 +82,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Wooden Kitchens',
       nameAm: 'የእንጨት ማብሰያ ክፍሎች (ኪችን)',
       slug: 'wooden-kitchens',
-      coverImage: '/images/categories/cover-wooden-kitchens.jpg',
+      coverImage: img('/images/categories/cover-wooden-kitchens.jpg'),
       description: 'Complete custom solid timber kitchen suites, cabinet sets, and architectural pantry installations.',
       descriptionAm: 'ሙሉ የእንጨት ኪችን ካቢኔቶች እና ዘመናዊ የማብሰያ ክፍል እቃዎች።',
       productCount: 5,
@@ -91,7 +92,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Office Desks',
       nameAm: 'የቢሮ ጠረጴዛዎች',
       slug: 'office-desks',
-      coverImage: '/images/categories/cover-office-desks.jpg',
+      coverImage: img('/images/categories/cover-office-desks.jpg'),
       description: 'Executive solid wood desks, study workstations, and computer desks tailored for productivity.',
       descriptionAm: 'የስራ መሪ ቢሮ ጠረጴዛዎች፣ የጥናት እና የኮምፒውተር ጠረጴዛዎች።',
       productCount: 5,
@@ -101,7 +102,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'TV Stands',
       nameAm: 'የቲቪ ማስቀመጫዎች',
       slug: 'tv-stands',
-      coverImage: '/images/categories/cover-tv-stands.jpg',
+      coverImage: img('/images/categories/cover-tv-stands.jpg'),
       description: 'Contemporary solid wood entertainment centers, media credenzas, and lowline TV consoles.',
       descriptionAm: 'ዘመናዊ የእንጨት ቲቪ ማስቀመጫዎች እና የሚዲያ ኮንሶሎች።',
       productCount: 5,
@@ -111,7 +112,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Wooden Cabinets',
       nameAm: 'የእንጨት ካቢኔቶች',
       slug: 'wooden-cabinets',
-      coverImage: '/images/categories/cover-wooden-cabinets.jpg',
+      coverImage: img('/images/categories/cover-wooden-cabinets.jpg'),
       description: 'Handcrafted timber credenzas, dining sideboards, storage units, and accent display cabinets.',
       descriptionAm: 'በእጅ የተሰሩ የእንጨት ካቢኔቶች፣ ሳይድቦርዶች እና የእቃዎች ማስቀመጫዎች።',
       productCount: 5,
@@ -121,7 +122,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Other Wood Products',
       nameAm: 'ሌሎች የእንጨት ውጤቶች',
       slug: 'other-wood-products',
-      coverImage: '/images/categories/cover-other-wood-products.jpg',
+      coverImage: img('/images/categories/cover-other-wood-products.jpg'),
       description: 'Custom architectural wood wall cladding, floating shelves, divider screens, and bespoke woodwork.',
       descriptionAm: 'የእንጨት ግድግዳ ማሸፈኛዎች፣ ተንሳፋፊ መደርደሪያዎች፣ ክፍል ከፋዮች እና ሌሎች የእንጨት ውጤቶች።',
       productCount: 5,
@@ -133,7 +134,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Metal Gates',
       nameAm: 'የብረት ግቢ በሮች',
       slug: 'metal-gates',
-      coverImage: '/images/categories/cover-metal-gates.jpg',
+      coverImage: img('/images/categories/cover-metal-gates.jpg'),
       description: 'Heavy-duty driveway gates, perimeter compound gates, and laser-cut security entrance systems.',
       descriptionAm: 'ጠንካራ የብረት ግቢ በሮች፣ የሌዘር ቅርጽ በሮች እና አስተማማኝ የጥበቃ መግቢያዎች።',
       productCount: 5,
@@ -143,7 +144,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Metal Windows',
       nameAm: 'የብረት መስኮቶች',
       slug: 'metal-windows',
-      coverImage: '/images/categories/cover-metal-windows.jpg',
+      coverImage: img('/images/categories/cover-metal-windows.jpg'),
       description: 'Architectural steel frame windows, security grille systems, and contemporary casement fixtures.',
       descriptionAm: 'ዘመናዊ የብረት ፍሬም መስኮቶች፣ የጥበቃ ግሪሎች እና የብረት የመስታወት መስኮቶች።',
       productCount: 5,
@@ -153,7 +154,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Metal Handrails',
       nameAm: 'የብረት የእጅ መደገፊያዎች',
       slug: 'metal-handrails',
-      coverImage: '/images/categories/cover-metal-handrails.jpg',
+      coverImage: img('/images/categories/cover-metal-handrails.jpg'),
       description: 'Architectural steel handrails, balustrades, staircase safety railings, and commercial guardrails.',
       descriptionAm: 'የደረጃ እና የረንዳ የብረት የእጅ መደገፊያዎች፣ የጥበቃ አጥሮች እና ዘመናዊ የደህንነት ባሉስትሬዶች።',
       productCount: 5,
@@ -165,7 +166,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Hybrid Chairs',
       nameAm: 'የእንጨት እና ብረት ወንበሮች',
       slug: 'hybrid-chairs',
-      coverImage: '/images/categories/cover-hybrid-chairs.jpg',
+      coverImage: img('/images/categories/cover-hybrid-chairs.jpg'),
       description: 'Contemporary industrial seating marrying heavy-gauge welded steel frames with contoured solid timber.',
       descriptionAm: 'ጠንካራ የብረት ፍሬም እና ውብ የእንጨት መቀመጫ ያላቸው ዘመናዊ የኢንዱስትሪ ዲዛይን ወንበሮች።',
       productCount: 5,
@@ -175,7 +176,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Hybrid Tables',
       nameAm: 'የእንጨት እና ብረት ጠረጴዛዎች',
       slug: 'hybrid-tables',
-      coverImage: '/images/categories/cover-hybrid-tables.jpg',
+      coverImage: img('/images/categories/cover-hybrid-tables.jpg'),
       description: 'Live-edge and solid hardwood slab dining and conference tables with structural welded steel bases.',
       descriptionAm: 'በጠንካራ የብረት እግሮች የተደገፉ ውብ የተፈጥሮ እንጨት የመመገቢያ እና የስብሰባ ጠረጴዛዎች።',
       productCount: 5,
@@ -185,7 +186,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Hybrid Beds',
       nameAm: 'የእንጨት እና ብረት አልጋዎች',
       slug: 'hybrid-beds',
-      coverImage: '/images/categories/cover-hybrid-beds.jpg',
+      coverImage: img('/images/categories/cover-hybrid-beds.jpg'),
       description: 'Architectural platform beds, canopy frames, and lofts built with steel structure and warm timber elements.',
       descriptionAm: 'የብረት እና የእንጨት ውህደት ያላቸው ዘመናዊ ፕላትፎርም፣ ካኖፒ እና ሎፍት አልጋዎች።',
       productCount: 5,
@@ -195,7 +196,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Hybrid Shelving',
       nameAm: 'የእንጨት እና ብረት መደርደሪያዎች',
       slug: 'hybrid-shelving',
-      coverImage: '/images/categories/cover-hybrid-shelving.jpg',
+      coverImage: img('/images/categories/cover-hybrid-shelving.jpg'),
       description: 'Industrial modular wall units, bookcases, and heavy-duty display shelving combining steel and timber.',
       descriptionAm: 'የብረት ፍሬም እና ጠንካራ የእንጨት ሰሌዳ ያላቸው ሞዱላር የመጻሕፍት እና የእቃ መደርደሪያዎች።',
       productCount: 5,
@@ -205,7 +206,7 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
       name: 'Hybrid Wardrobes & Cabinets',
       nameAm: 'የእንጨት እና ብረት ቁም ሳጥኖች እና ካቢኔቶች',
       slug: 'hybrid-wardrobes-cabinets',
-      coverImage: '/images/categories/cover-hybrid-wardrobes.jpg',
+      coverImage: img('/images/categories/cover-hybrid-wardrobes.jpg'),
       description: 'Industrial mesh-front wardrobes, steel-framed credenzas, and contemporary timber armoires.',
       descriptionAm: 'ጠንካራ የብረት መዋቅር እና ውብ የእንጨት ፊት ለፊት ያላቸው ቁም ሳጥኖች፣ ካቢኔቶች እና ሳይድቦርዶች።',
       productCount: 5,
@@ -215,10 +216,10 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
 };
 
 const SERVICE_HERO_ASSETS: Record<string, string> = {
-  'wood-works': '/images/services/service-wood-works.jpg',
-  'metal-works': '/images/services/service-metal-works.jpg',
-  'hybrid-metal-wood': '/images/services/service-hybrid-works.jpg',
-  'hybrid-metal-wood-construction': '/images/services/service-hybrid-works.jpg',
+  'wood-works': img('/images/services/service-wood-works.jpg'),
+  'metal-works': img('/images/services/service-metal-works.jpg'),
+  'hybrid-metal-wood': img('/images/services/service-hybrid-works.jpg'),
+  'hybrid-metal-wood-construction': img('/images/services/service-hybrid-works.jpg'),
 };
 
 const SERVICE_META: Record<string, {
@@ -807,7 +808,7 @@ export const ServiceDetailPage: React.FC = () => {
                       alt={catTitle}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = SERVICE_HERO_ASSETS[resolvedSlug] || '/hara-official-logo.png';
+                        (e.target as HTMLImageElement).src = SERVICE_HERO_ASSETS[resolvedSlug] || img('/hara-official-logo.png');
                       }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-forge/60 via-transparent to-transparent opacity-75" />
@@ -1050,7 +1051,7 @@ export const ServiceDetailPage: React.FC = () => {
                   alt={item.caption || `${meta.title} Gallery ${index + 1}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = SERVICE_HERO_ASSETS[resolvedSlug] || '/hara-official-logo.png';
+                    (e.target as HTMLImageElement).src = SERVICE_HERO_ASSETS[resolvedSlug] || img('/hara-official-logo.png');
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-75 group-hover:opacity-90 transition-opacity" />
@@ -1382,7 +1383,7 @@ export const ServiceDetailPage: React.FC = () => {
             alt={prodName}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             onError={(e) => {
-              (e.target as HTMLImageElement).src = '/hara-official-logo.png';
+              (e.target as HTMLImageElement).src = img('/hara-official-logo.png');
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-75 transition-opacity" />

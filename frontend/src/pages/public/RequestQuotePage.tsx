@@ -1,25 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
-import { 
-  Calculator, 
-  Send, 
-  CheckCircle2, 
-  AlertCircle, 
-  Truck, 
-  Wrench, 
-  ArrowRight, 
-  Upload, 
-  FileText, 
-  X, 
-  FileCode, 
-  Image as ImageIcon,
-  Check,
-  ShieldCheck,
-  Calendar,
-  MapPin,
-  Sparkles,
-  Clock
-} from 'lucide-react';
+import { Send, CheckCircle2, AlertCircle, Truck, Wrench, ArrowRight, Upload, FileText, X, Check, Clock } from 'lucide-react';
 import { productsApi, quotesApi } from '../../services/api';
 import { Product } from '../../types';
 import { useLanguageStore } from '../../store/languageStore';
@@ -28,6 +9,9 @@ import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl, mapServiceCategoryToDropdown } from '../../utils/productUtils';
 import { PhoneInputWithCountry } from '../../components/common/PhoneInputWithCountry';
 import { validatePhoneNumber } from '../../utils/phoneValidation';
+import { img } from '../../utils/siteImages';
+import { QUOTE_AM } from '../../data/quoteCopy';
+import { MATERIALS } from '../../data/catalogCategories';
 
 export const RequestQuotePage: React.FC = () => {
   const location = useLocation();
@@ -136,6 +120,7 @@ export const RequestQuotePage: React.FC = () => {
   const [submittedResult, setSubmittedResult] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [step, setStep] = useState(1);
 
   const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.dxf', '.dwg', '.webp'];
   const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
@@ -301,7 +286,7 @@ export const RequestQuotePage: React.FC = () => {
 
   const baselineQuote = calculateBaselineQuote();
 
-  const validate = (): boolean => {
+  const validate = (): Record<string, string> => {
     const errors: Record<string, string> = {};
     const nameTrim = customerName.trim();
     const emailTrim = email.trim();
@@ -337,15 +322,33 @@ export const RequestQuotePage: React.FC = () => {
     }
 
     setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors;
+  };
+
+  // Which fields belong to which step, so errors are shown (and the user is sent) to the right place.
+  const STEP_KEYS: Record<number, string[]> = {
+    1: ['projectTitle', 'description', 'quantity'],
+    2: [],
+    3: ['customerName', 'phoneNumber', 'email'],
+  };
+  const goNext = () => {
+    const errs = validate();
+    const mine = Object.fromEntries(Object.entries(errs).filter(([k]) => STEP_KEYS[step].includes(k)));
+    setValidationErrors(mine);
+    if (Object.keys(mine).length) return;
+    setStep(step + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!validate()) {
-      window.scrollTo({ top: 300, behavior: 'smooth' });
+    const errs = validate();
+    if (Object.keys(errs).length) {
+      const first = [1, 2, 3].find((n) => STEP_KEYS[n].some((k) => errs[k])) ?? 3;
+      setStep(first);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -417,7 +420,7 @@ export const RequestQuotePage: React.FC = () => {
           ? 'ጥያቄዎን በአሁኑ ሰዓት ማስተላለፍ አልተቻለም። እባክዎ እንደገና ይሞክሩ ወይም በቀጥታ በቴሌግራም ያግኙን።'
           : "We couldn't complete your request right now. Please try again or contact HARA WORKSHOP directly through Telegram.")
       );
-      window.scrollTo({ top: 300, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
@@ -626,764 +629,294 @@ export const RequestQuotePage: React.FC = () => {
   // =========================================================================
   // MAIN PUBLIC ORDER FORM
   // =========================================================================
+  const L = (key: string): string => {
+    const full = key in QUOTE_AM ? key : Object.keys(QUOTE_AM).find((k) => k.startsWith(key));
+    if (!full) return key;
+    return language === 'am' ? QUOTE_AM[full] : full;
+  };
+  const STEPS = [L('What do you need?'), L('Size & delivery'), L('Your details')];
+  const SERVICE_OPTIONS = [
+    { value: 'Metal Works (Fabrication & Welding)', mat: MATERIALS[0] },
+    { value: 'Wood Works (Carpentry & Custom Furniture)', mat: MATERIALS[1] },
+    { value: 'Hybrid Metal + Wood Construction', mat: MATERIALS[2] },
+  ];
+
+  const input = (bad?: string) =>
+    `w-full bg-white border rounded-sm px-4 py-3 text-base text-forge placeholder:text-forge-500/70 focus:outline-none focus:border-forge ${bad ? 'border-red-500' : 'border-lime-300'}`;
+  const label = 'block text-sm font-semibold text-forge mb-1.5';
+  const fieldError = (msg?: string) => (msg ? <p className="text-xs text-red-600 mt-1">{msg}</p> : null);
+  const toggle = (on: boolean) =>
+    `w-full text-left flex items-start gap-3 p-4 rounded-sm border transition-colors ${on ? 'border-forge bg-white' : 'border-lime-300 bg-lime-50 hover:border-forge-400'}`;
+
   return (
-    <div className="min-h-screen bg-lime text-forge text-left">
-      {/* Top Banner Header */}
-      <div className="bg-brushed-steel text-white border-b-4 border-brand-red py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto space-y-3">
-          <h1 className="text-4xl sm:text-5xl font-medium text-white">
-            {language === 'am' ? 'የፕሮጀክት ማዘዣ ቅጽ' : 'Bespoke Order Request'}
-          </h1>
-          <p className="text-sm sm:text-base text-forge-200 leading-relaxed max-w-2xl">
-            {language === 'am'
-              ? 'ያለምንም ምዝገባ የፈለጉትን የብረት፣ የእንጨት ወይም የቅይጥ ስራ እዚህ ይዘርዘሩ። ቅጹን እንዳስገቡ በቀጥታ ወደ ዎርክሾፕ ማናጀራችን ሳሙኤል ቴሌግራም ይደርሳል።'
-              : 'Specify your metal, wood, or hybrid requirements below without creating an account. Your request, dimensions, and reference files are delivered directly to Workshop Manager Samuel.'}
-          </p>
+    <div className="bg-lime min-h-screen">
+      <header className="bg-brushed-steel text-white border-b-4 border-brand-red">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+          <h1 className="text-3xl sm:text-5xl font-medium">{L('Bespoke Order Request')}</h1>
+          <p className="mt-3 text-sm sm:text-base text-forge-200 hidden sm:block">{L('Specify your metal, wood')}</p>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
-        
-        {/* Top Error Alert */}
-        {errorMsg && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-sm flex items-start space-x-3 text-red-800 text-xs shadow-xs">
-            <AlertCircle className="w-5 h-5 text-brand-red flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-bold text-forge mb-1">{language === 'am' ? 'ስህተት ተከስቷል' : 'Submission Notice'}</p>
-              <p>{errorMsg}</p>
-              <div className="mt-2">
-                <a
-                  href="https://t.me/Manager_Samuel_A"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-[#229ED9] hover:underline font-bold"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{language === 'am' ? 'በቀጥታ በቴሌግራም ያግኙን፦ @Manager_Samuel_A' : 'Contact on Telegram: @Manager_Samuel_A'}</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
+      <form
+        onSubmit={(e) => { if (step < 3) { e.preventDefault(); goNext(); } else { handleSubmit(e); } }}
+        className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12"
+        noValidate
+      >
+        {/* Progress */}
+        <ol className="flex items-center gap-2 mb-8" aria-label="Progress">
+          {STEPS.map((name, i) => {
+            const n = i + 1;
+            const done = step > n, current = step === n;
+            return (
+              <li key={n} className="flex-1">
+                <div className={`h-1 rounded-full ${done || current ? 'bg-brand-red' : 'bg-lime-300'}`} />
+                <p className={`mt-2 text-xs sm:text-sm ${current ? 'font-semibold text-forge' : 'text-forge-500'} ${current ? '' : 'hidden sm:block'}`}>
+                  <span className="sm:hidden">{L('Step')} {n} {L('of')} 3 · </span>{name}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
 
-        {/* SECTION 17: SELECTED PRODUCT CARD (If selected from catalog) */}
-        {selectedProduct && (
-          <div className="bg-white border-2 border-brand-red/30 rounded-sm p-5 sm:p-6 shadow-xs relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-lime-300 pb-3 mb-4">
-              <span className="text-xs font-bold text-brand-red   flex items-center gap-2">
-                <Sparkles className="w-4 h-4" />
-                <span>{language === 'am' ? 'የተመረጠ ምርት (በትዕዛዝ)' : 'Selected Product for Ordering'}</span>
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleClearSelectedProduct}
-                  className="text-xs text-forge-500 hover:text-forge flex items-center gap-1 bg-lime hover:bg-lime-300 px-2.5 py-1 rounded-md border border-lime-300 transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>{language === 'am' ? 'አስወግድ' : 'Clear Selection'}</span>
+        {/* ---------- STEP 1: what ---------- */}
+        {step === 1 && (
+          <div className="space-y-6">
+            {selectedProduct && (
+              <div className="flex items-center gap-4 p-3 bg-white border border-lime-300 rounded-sm">
+                <img src={getProductImageUrl(selectedProduct)} alt="" className="w-20 h-16 object-cover rounded-sm bg-lime" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold truncate">{language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name}</p>
+                  {selectedProduct.sku && <p className="text-xs text-forge-500">{selectedProduct.sku}</p>}
+                </div>
+                <button type="button" onClick={handleClearSelectedProduct} className="p-2 text-forge-500 hover:text-brand-red" aria-label={L('Clear Selection')} title={L('Clear Selection')}>
+                  <X className="w-5 h-5" />
                 </button>
               </div>
+            )}
+
+            <div>
+              <span className={label}>{L('Service Category *')}</span>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {SERVICE_OPTIONS.map((o) => (
+                  <button key={o.value} type="button" onClick={() => setServiceCategory(o.value)}
+                    className={`px-2 py-4 sm:py-5 text-sm sm:text-base font-semibold rounded-sm border text-center transition-colors ${serviceCategory === o.value ? 'bg-forge text-white border-forge' : 'bg-white text-forge-700 border-lime-300 hover:border-forge'}`}>
+                    {language === 'am' ? o.mat.am : o.mat.en}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
-              <div className="relative h-44 md:h-36 rounded-sm overflow-hidden bg-lime border border-lime-300 flex items-center justify-center">
-                <img
-                  src={getProductImageUrl(selectedProduct)}
-                  alt={selectedProduct.name}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    if (!target.src.includes('hara-official-logo')) {
-                      target.src = '/hara-official-logo.png';
-                    }
-                  }}
-                />
-                <div className="absolute top-2 right-2 z-10 bg-brand-red text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded shadow-sm ">
-                  {selectedProduct.sku}
-                </div>
-              </div>
+            <div>
+              <label className={label} htmlFor="q-title">{L('Project Title *')}</label>
+              <input id="q-title" value={projectTitle} onChange={(e) => { setProjectTitle(e.target.value); if (validationErrors.projectTitle) setValidationErrors((p) => ({ ...p, projectTitle: '' })); }}
+                placeholder={L('e.g. Modern Steel & Hardwood Dining Table')} className={input(validationErrors.projectTitle)} />
+              {fieldError(validationErrors.projectTitle)}
+            </div>
 
-              <div className="md:col-span-3 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-brand-red bg-brand-red/10 border border-brand-red/20 px-2 py-0.5 rounded">
-                    {selectedProduct.sku}
-                  </span>
-                  <span className="text-xs text-forge-500 font-semibold ">
-                    {language === 'am' && selectedProduct.subcategory_am
-                      ? selectedProduct.subcategory_am
-                      : (selectedProduct.subcategory || selectedProduct.category_name)}
-                  </span>
-                  <span className="text-[11px] text-timber bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-medium">
-                    ✓ {language === 'am' ? 'ዝርዝሮች በቅጹ ላይ ተሞልተዋል' : 'Specifications auto-filled in form'}
-                  </span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-medium text-forge ">
-                  {language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name}
-                </h3>
-                <p className="text-xs text-forge-700 line-clamp-2 leading-relaxed">
-                  {language === 'am' && (selectedProduct.short_description_am || selectedProduct.description_am)
-                    ? (selectedProduct.short_description_am || selectedProduct.description_am)
-                    : (selectedProduct.short_description || selectedProduct.description)}
-                </p>
-                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-forge-700">
-                  {(selectedProduct.material || selectedProduct.material_am) && (
-                    <span>
-                      <strong className="text-forge">{language === 'am' ? 'ቁሳቁስ' : 'Material'}:</strong>{' '}
-                      {language === 'am' && selectedProduct.material_am ? selectedProduct.material_am : selectedProduct.material}
-                    </span>
-                  )}
-                  {Number(selectedProduct.starting_price) > 0 && (
-                    <span>
-                      <strong className="text-forge">{language === 'am' ? 'መነሻ ዋጋ' : 'Baseline'}:</strong>{' '}
-                      <span className="font-bold text-forge font-mono">
-                        {Number(selectedProduct.starting_price).toLocaleString()} {language === 'am' ? 'ብር' : 'ETB'}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              </div>
+            <div>
+              <label className={label} htmlFor="q-desc">{L('Project Description & Specific Requirements *')}</label>
+              <textarea id="q-desc" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); if (validationErrors.description) setValidationErrors((p) => ({ ...p, description: '' })); }}
+                placeholder={L('Explain what you want built')} className={input(validationErrors.description)} />
+              {fieldError(validationErrors.description)}
+            </div>
+
+            <div className="max-w-[12rem]">
+              <label className={label} htmlFor="q-qty">{L('Quantity *')}</label>
+              <input id="q-qty" type="number" min="1" max="1000000" inputMode="numeric" value={quantityInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuantityInput(val);
+                  const parsed = parseInt(val, 10);
+                  if (!Number.isNaN(parsed) && parsed > 0) setQuantity(Math.min(1000000, parsed));
+                  else if (val.trim() === '') setQuantity(0);
+                  if (validationErrors.quantity) setValidationErrors((p) => ({ ...p, quantity: '' }));
+                }}
+                onBlur={() => {
+                  const parsed = parseInt(quantityInput, 10);
+                  if (Number.isNaN(parsed) || parsed < 1) { setQuantity(1); setQuantityInput('1'); }
+                  else { const c = Math.min(1000000, parsed); setQuantity(c); setQuantityInput(String(c)); }
+                }}
+                className={`${input(validationErrors.quantity)} tabular-nums`} />
+              {fieldError(validationErrors.quantity)}
             </div>
           </div>
         )}
 
-        {/* Main Form & Quote Grid */}
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Column: Form Sections (8 Cols) */}
-          <div className="lg:col-span-8 space-y-8">
-            
-            {/* SECTION 1: CUSTOMER INFORMATION */}
-            <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-5 shadow-xs">
-              <div className="border-b border-lime-300 pb-3">
-                <h2 className="text-base font-bold text-forge   flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-sm bg-brand-red text-white text-xs flex items-center justify-center font-bold">1</span>
-                  <span>{language === 'am' ? 'የደንበኛ መረጃ' : 'Customer Information'}</span>
-                </h2>
-                <p className="text-xs text-forge-500 mt-1">
-                  {language === 'am' ? 'የእርስዎን ስም፣ ስልክ እና ኢሜይል ያስገቡ። መለያ መፍጠር አያስፈልግዎትም።' : 'Contact details for quotation confirmation and delivery updates.'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'የደንበኛ ሙሉ ስም *' : 'Customer Name *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => {
-                      setCustomerName(e.target.value);
-                      if (validationErrors.customerName) setValidationErrors(prev => ({ ...prev, customerName: '' }));
-                    }}
-                    placeholder={language === 'am' ? 'ለምሳሌ፡ አበበ ከበደ' : 'e.g. Abebe Kebede'}
-                    className={`w-full bg-white border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red placeholder-forge-500 transition shadow-xs ${
-                      validationErrors.customerName ? 'border-red-500 ring-1 ring-red-500' : 'border-lime-300'
-                    }`}
-                  />
-                  {validationErrors.customerName && (
-                    <p className="text-[11px] text-red-500 mt-1">{validationErrors.customerName}</p>
-                  )}
-                </div>
-
-                <div>
-                  <PhoneInputWithCountry
-                    value={phoneNumber}
-                    onChange={(phone, _isValid, countryCode) => {
-                      setPhoneNumber(phone);
-                      setPhoneCountry(countryCode);
-                      if (validationErrors.phoneNumber) {
-                        const res = validatePhoneNumber(phone, countryCode, language);
-                        if (res.isValid) {
-                          setValidationErrors((prev) => ({ ...prev, phoneNumber: '' }));
-                        }
-                      }
-                    }}
-                    onBlur={() => {
-                      const res = validatePhoneNumber(phoneNumber, phoneCountry, language);
-                      if (!res.isValid && phoneNumber.trim()) {
-                        setValidationErrors((prev) => ({ ...prev, phoneNumber: res.error || '' }));
-                      }
-                    }}
-                    error={validationErrors.phoneNumber}
-                    label={language === 'am' ? 'ስልክ ቁጥር' : 'Phone Number'}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'ኢሜይል *' : 'Email Address *'}
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (validationErrors.email) setValidationErrors(prev => ({ ...prev, email: '' }));
-                    }}
-                    placeholder="name@example.com"
-                    className={`w-full bg-white border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red placeholder-forge-500 transition shadow-xs ${
-                      validationErrors.email ? 'border-red-500 ring-1 ring-red-500' : 'border-lime-300'
-                    }`}
-                  />
-                  {validationErrors.email && (
-                    <p className="text-[11px] text-red-500 mt-1">{validationErrors.email}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* SECTION 2: PROJECT SPECIFICATIONS */}
-            <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-5 shadow-xs">
-              <div className="border-b border-lime-300 pb-3">
-                <h2 className="text-base font-bold text-forge   flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-sm bg-brand-red text-white text-xs flex items-center justify-center font-bold">2</span>
-                  <span>{language === 'am' ? 'የፕሮጀክት ዝርዝር መግለጫ' : 'Project Specifications'}</span>
-                </h2>
-              </div>
-
-              <div className="space-y-4">
-                {selectedProduct && (
-                  <div className="bg-lime-50 border border-lime-300 rounded-sm p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] font-bold text-forge-500   block">
-                        {language === 'am' ? 'የተመረጠ የምርት ኮድ (Product Code)' : 'Selected Product Code / SKU'}
-                      </span>
-                      <span className="text-sm font-mono font-bold text-brand-red">
-                        {selectedProduct.sku}
-                      </span>
-                      <span className="text-xs text-forge-700 ml-2">
-                        — {language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name}
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-timber bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md self-start sm:self-auto">
-                      ✓ {language === 'am' ? 'ከካታሎግ በራስ-ሰር የተሞላ' : 'Auto-filled from Catalog'}
-                    </span>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'የፕሮጀክት ርዕስ *' : 'Project Title *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={projectTitle}
-                    onChange={(e) => {
-                      setProjectTitle(e.target.value);
-                      if (validationErrors.projectTitle) setValidationErrors(prev => ({ ...prev, projectTitle: '' }));
-                    }}
-                    placeholder={language === 'am' ? 'ለምሳሌ፡ የተመረጠ ዘመናዊ የብረት እና እንጨት ጠረጴዛ' : 'e.g. Modern Steel & Hardwood Dining Table'}
-                    className={`w-full bg-white border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red placeholder-forge-500 transition shadow-xs ${
-                      validationErrors.projectTitle ? 'border-red-500 ring-1 ring-red-500' : 'border-lime-300'
-                    }`}
-                  />
-                  {validationErrors.projectTitle && (
-                    <p className="text-[11px] text-red-500 mt-1">{validationErrors.projectTitle}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'የአገልግሎት ዘርፍ *' : 'Service Category *'}
-                  </label>
-                  <select
-                    value={serviceCategory}
-                    onChange={(e) => setServiceCategory(e.target.value)}
-                    className="w-full bg-white border border-lime-300 rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red transition shadow-xs"
-                  >
-                    <option value="Metal Works (Fabrication & Welding)">
-                      {language === 'am' ? 'የብረት ስራዎች (Fabrication & Welding)' : 'Metal Works (Fabrication & Welding)'}
-                    </option>
-                    <option value="Wood Works (Carpentry & Custom Furniture)">
-                      {language === 'am' ? 'የእንጨት ስራዎች (Carpentry & Custom Furniture)' : 'Wood Works (Carpentry & Custom Furniture)'}
-                    </option>
-                    <option value="Hybrid Metal + Wood Construction">
-                      {language === 'am' ? 'ቅይጥ የብረት እና እንጨት ስራዎች (Hybrid Construction)' : 'Hybrid Metal + Wood Construction'}
-                    </option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'የፕሮጀክት ዝርዝር መግለጫ እና ልዩ መስፈርቶች *' : 'Project Description & Specific Requirements *'}
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={description}
-                    onChange={(e) => {
-                      setDescription(e.target.value);
-                      if (validationErrors.description) setValidationErrors(prev => ({ ...prev, description: '' }));
-                    }}
-                    placeholder={
-                      language === 'am'
-                        ? 'የሚፈልጉትን ስራ፣ ተመራጭ ቁሳቁስ፣ የዲዛይን ምርጫ እና ማንኛውንም አስፈላጊ መስፈርት እዚህ በዝርዝር ያብራሩ...'
-                        : 'Explain what you want built, preferred materials, design aesthetics, finish options, customization requirements, and any critical details...'
-                    }
-                    className={`w-full bg-white border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red placeholder-forge-500 transition shadow-xs ${
-                      validationErrors.description ? 'border-red-500 ring-1 ring-red-500' : 'border-lime-300'
-                    }`}
-                  />
-                  {validationErrors.description && (
-                    <p className="text-[11px] text-red-500 mt-1">{validationErrors.description}</p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                      {language === 'am' ? 'ተመራጭ ቁሳቁስ (አማራጭ)' : 'Material Preference (Optional)'}
-                    </label>
-                    <input
-                      type="text"
-                      value={materialPreference}
-                      onChange={(e) => setMaterialPreference(e.target.value)}
-                      placeholder={language === 'am' ? 'ለምሳሌ፡ ጥቁር እንጨት፣ ዋንዛ፣ አይረን ወይም ስቴይንለስ ስቲል' : 'e.g. Mild Steel & Solid Teak / Mahogany'}
-                      className="w-full bg-white border border-lime-300 rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red placeholder-forge-500 transition shadow-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                      {language === 'am' ? 'የምርት ኮድ / ሞዴል (አማራጭ)' : 'Product Code / Model SKU'}
-                    </label>
-                    <input
-                      type="text"
-                      readOnly={Boolean(selectedProduct?.sku)}
-                      value={selectedProduct?.sku || customProductCode}
-                      maxLength={100}
-                      onChange={(e) => setCustomProductCode(e.target.value)}
-                      placeholder={language === 'am' ? 'ለምሳሌ፡ CHR-001 ወይም ብጁ' : 'e.g. CHR-001 (or Custom)'}
-                      className={`w-full border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge font-mono transition shadow-xs ${
-                        selectedProduct?.sku ? 'bg-lime-50 border-lime-300 font-bold' : 'bg-white border-lime-300 focus:outline-none focus:border-brand-red'
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                    {language === 'am' ? 'ተጨማሪ የደንበኛ ማስታወሻ ወይም ማሻሻያ (አማራጭ)' : 'Customization Requests & Specific Notes (Optional)'}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={customerNotes}
-                    onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder={
-                      language === 'am'
-                        ? 'ለምሳሌ፡ የቀለም ምርጫ፣ ተጨማሪ ዝርዝር፣ ወይም ማንኛውም ማስተካከያ ካለዎት እዚህ ይግለጹ...'
-                        : 'e.g. Specific finish color (dark stain, natural oil, matte black powder-coat), edge detailing, or tailored modifications...'
-                    }
-                    className="w-full bg-white border border-lime-300 rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red placeholder-forge-500 transition shadow-xs"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* SECTION 3: ORDER QUANTITY */}
-            <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-5 shadow-xs">
-              <div className="border-b border-lime-300 pb-3">
-                <h2 className="text-base font-bold text-forge   flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-sm bg-brand-red text-white text-xs flex items-center justify-center font-bold">3</span>
-                  <span>{language === 'am' ? 'የትዕዛዝ ብዛት' : 'Order Quantity'}</span>
-                </h2>
-                <p className="text-xs text-forge-500 mt-1">
-                  {language === 'am' ? 'የሚፈልጉትን የእቃ ብዛት ያስገቡ።' : 'Specify the number of units required for this order.'}
-                </p>
-              </div>
-
-              <div className="max-w-xs">
-                <label className="block text-xs font-bold text-forge-700   mb-1.5">
-                  {language === 'am' ? 'ብዛት *' : 'Quantity *'}
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    type="number"
-                    min="1"
-                    max="1000000"
-                    required
-                    value={quantityInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setQuantityInput(val);
-                      const parsed = parseInt(val, 10);
-                      if (!Number.isNaN(parsed) && parsed > 0) {
-                        setQuantity(Math.min(1000000, parsed));
-                      } else if (val.trim() === '') {
-                        setQuantity(0);
-                      }
-                      if (validationErrors.quantity) setValidationErrors(prev => ({ ...prev, quantity: '' }));
-                    }}
-                    onBlur={() => {
-                      const parsed = parseInt(quantityInput, 10);
-                      if (Number.isNaN(parsed) || parsed < 1) {
-                        setQuantity(1);
-                        setQuantityInput('1');
-                      } else {
-                        const clamped = Math.min(1000000, parsed);
-                        setQuantity(clamped);
-                        setQuantityInput(String(clamped));
-                      }
-                    }}
-                    className={`w-full bg-white border rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge font-mono font-bold focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition shadow-xs ${
-                      validationErrors.quantity ? 'border-red-500 ring-1 ring-red-500' : 'border-lime-300'
-                    }`}
-                  />
-                  <span className="absolute right-3.5 text-xs font-semibold text-forge-500 select-none">
-                    {language === 'am' ? 'ፍሬ' : 'unit(s)'}
-                  </span>
-                </div>
-                {validationErrors.quantity && (
-                  <p className="text-[11px] text-red-500 mt-1">{validationErrors.quantity}</p>
-                )}
-              </div>
-            </div>
-
-            {/* SECTION 4: ARCHITECTURAL DRAWINGS & REFERENCE FILES */}
-            <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-5 shadow-xs">
-              <div className="border-b border-lime-300 pb-3">
-                <h2 className="text-base font-bold text-forge   flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-sm bg-brand-red text-white text-xs flex items-center justify-center font-bold">4</span>
-                  <span>{language === 'am' ? 'አርክቴክቸራል ንድፍ እና ማጣቀሻ ፋይሎች (አማራጭ)' : 'Architectural Drawings & Reference Files (Optional)'}</span>
-                </h2>
-                <p className="text-xs text-forge-500 mt-1">
-                  {language === 'am'
-                    ? 'CAD ዲዛይን፣ ብሉፕሪንት፣ ንድፎች ወይም የማጣቀሻ ፎቶዎችን ማያያዝ ይችላሉ። የተፈቀዱ ቅርጸቶች፦ PDF, DXF, DWG, PNG, JPG, WEBP (እስከ 25 MB)'
-                    : 'Upload CAD drawings, architectural blueprints, sketches, reference photos, or specification documents. Supported: PDF, DXF, DWG, PNG, JPG, WEBP (Max 25 MB per file).'}
-                </p>
-              </div>
-
-              {/* Drag & Drop Upload Zone */}
+        {/* ---------- STEP 2: size & delivery ---------- */}
+        {step === 2 && (
+          <div className="space-y-6">
+            <div>
+              <span className={label}>{L('Add reference files (optional)')}</span>
               <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`border-2 border-dashed rounded-sm p-8 text-center transition-all cursor-pointer ${
-                  isDragging
-                    ? 'border-brand-red bg-red-50/50'
-                    : 'border-lime-300 bg-lime-50 hover:border-brand-red hover:bg-lime/60'
-                }`}
                 onClick={() => document.getElementById('file-upload-input')?.click()}
+                className={`border-2 border-dashed rounded-sm p-8 text-center cursor-pointer transition-colors ${isDragging ? 'border-brand-red bg-white' : 'border-lime-300 bg-lime-50 hover:border-forge-400'}`}
               >
-                <input
-                  id="file-upload-input"
-                  type="file"
-                  multiple
-                  accept=".pdf,.png,.jpg,.jpeg,.dxf,.dwg,.webp"
-                  onChange={handleFileInput}
-                  className="hidden"
-                />
-                <Upload className="w-10 h-10 text-forge-500 mx-auto mb-3" />
-                <p className="text-xs font-bold text-forge  ">
-                  {language === 'am' ? 'ፋይሎችን እዚህ ይጎትቱ ወይም ለመምረጥ ይጫኑ' : 'Click to browse or drag and drop files here'}
-                </p>
-                <p className="text-[11px] text-forge-500 mt-1">
-                  {language === 'am' ? 'PDF, DXF, DWG, PNG, JPG, WEBP • እስከ 25 MB በአንድ ፋይል' : 'PDF, DXF, DWG, PNG, JPG, WEBP • Max 25 MB per file'}
-                </p>
+                <input id="file-upload-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.dxf,.dwg,.webp" onChange={handleFileInput} className="hidden" />
+                <Upload className="w-8 h-8 text-forge-500 mx-auto mb-2" />
+                <p className="text-sm font-semibold">{L('Click to browse or drag and drop files here')}</p>
+                <p className="text-xs text-forge-500 mt-1">{L('PDF, DXF, DWG, PNG, JPG, WEBP')}</p>
               </div>
-
               {fileError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-sm text-xs text-red-700 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-brand-red flex-shrink-0" />
-                  <span>{fileError}</span>
+                <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-sm text-sm text-red-700 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" /> <span>{fileError}</span>
                 </div>
               )}
-
-              {/* List of Attached Files */}
               {attachments.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <span className="text-[11px] font-bold text-forge-700   block">
-                    {language === 'am' ? `የተመረጡ ፋይሎች (${attachments.length})` : `Selected Files (${attachments.length})`}
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {attachments.map((file, idx) => {
-                      const ext = file.name.split('.').pop()?.toLowerCase();
-                      const isCad = ext === 'dxf' || ext === 'dwg';
-                      const isImg = ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'webp';
-                      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-
-                      return (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between p-3 rounded-sm bg-lime-50 border border-lime-300 text-xs"
-                        >
-                          <div className="flex items-center space-x-2.5 truncate">
-                            {isCad ? (
-                              <FileCode className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                            ) : isImg ? (
-                              <ImageIcon className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                            ) : (
-                              <FileText className="w-5 h-5 text-sky-600 flex-shrink-0" />
-                            )}
-                            <div className="truncate">
-                              <p className="text-forge font-medium truncate">{file.name}</p>
-                              <p className="text-[10px] text-forge-500">{sizeMb} MB</p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeAttachment(idx)}
-                            className="p-1 rounded-sm hover:bg-red-50 text-forge-500 hover:text-brand-red transition"
-                            title="Remove file"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ul className="mt-3 space-y-2">
+                  {attachments.map((file, idx) => (
+                    <li key={idx} className="flex items-center justify-between gap-3 p-3 bg-white border border-lime-300 rounded-sm text-sm">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-4 h-4 text-forge-500 flex-shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                        <span className="text-xs text-forge-500 flex-shrink-0">{(file.size / (1024 * 1024)).toFixed(1)} MB</span>
+                      </span>
+                      <button type="button" onClick={() => removeAttachment(idx)} className="p-1 text-forge-500 hover:text-brand-red" aria-label="Remove file"><X className="w-4 h-4" /></button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 
-            {/* SECTION 5: DELIVERY & SITE INSTALLATION */}
-            <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-5 shadow-xs">
-              <div className="border-b border-lime-300 pb-3">
-                <h2 className="text-base font-bold text-forge   flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-sm bg-brand-red text-white text-xs flex items-center justify-center font-bold">5</span>
-                  <span>{language === 'am' ? 'የትራንስፖርት እና የተከላ አገልግሎት' : 'Delivery & Site Installation'}</span>
-                </h2>
-              </div>
-
-              <div className="space-y-4">
-                <label className="flex items-start space-x-3 cursor-pointer p-3.5 rounded-sm bg-lime-50 border border-lime-300 hover:border-brand-red/40 transition">
-                  <input
-                    type="checkbox"
-                    checked={deliveryRequired}
-                    onChange={(e) => setDeliveryRequired(e.target.checked)}
-                    className="mt-0.5 rounded text-brand-red focus:ring-brand-red border-lime-300 w-4 h-4"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2">
-                      <Truck className="w-4 h-4 text-brand-red" />
-                      <span className="text-xs font-bold text-forge  ">
-                        {language === 'am' ? 'ትራንስፖርት እና ማድረስ (አዲስ አበባ)' : 'Add Transport & Delivery (Addis Ababa)'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-forge-500 mt-0.5">
-                      {language === 'am' ? 'ከዎርክሾፓችን በቀጥታ ወደሚፈልጉት ቦታ በጥንቃቄ ማድረስ።' : 'Secure vehicle transport from Bole Arabsa facility to your specified site.'}
-                    </p>
-                  </div>
-                </label>
-
-                <label className="flex items-start space-x-3 cursor-pointer p-3.5 rounded-sm bg-lime-50 border border-lime-300 hover:border-brand-red/40 transition">
-                  <input
-                    type="checkbox"
-                    checked={installationRequired}
-                    onChange={(e) => setInstallationRequired(e.target.checked)}
-                    className="mt-0.5 rounded text-brand-red focus:ring-brand-red border-lime-300 w-4 h-4"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2">
-                      <Wrench className="w-4 h-4 text-brand-red" />
-                      <span className="text-xs font-bold text-forge  ">
-                        {language === 'am' ? 'በቦታው ላይ ተከላ እና ማሰር' : 'Add On-Site Structural Anchoring & Installation'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-forge-500 mt-0.5">
-                      {language === 'am' ? 'በሰለጠኑ የዎርክሾፕ ባለሙያዎች በቦታው ላይ የሚደረግ ትክክለኛ ተከላ።' : 'Structural welding, bolting, and professional fitment by our master technicians.'}
-                    </p>
-                  </div>
-                </label>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-brand-red" />
-                    <span>{language === 'am' ? 'የተከላ ወይም የማድረሻ ቦታ' : 'Site Installation / Delivery Location'}</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={siteLocation}
-                    onChange={(e) => setSiteLocation(e.target.value)}
-                    placeholder={language === 'am' ? 'ለምሳሌ፡ ቦሌ፣ መገናኛ፣ ወይም የተለየ አድራሻ' : 'e.g. Bole Medhanialem, Kazanchis, CMC, or site coordinates'}
-                    className="w-full bg-white border border-lime-300 rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red placeholder-forge-500 transition shadow-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-forge-700   mb-1.5 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-brand-red" />
-                    <span>{language === 'am' ? 'የሚፈለግበት የመጨረሻ ቀን (አማራጭ)' : 'Preferred Target Completion Date (Optional)'}</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={preferredDate}
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setPreferredDate(e.target.value)}
-                    className="w-full bg-white border border-lime-300 rounded-sm px-3.5 py-2.5 text-xs sm:text-sm text-forge focus:outline-none focus:border-brand-red transition shadow-xs"
-                  />
-                </div>
-              </div>
+            <div className="space-y-3">
+              <button type="button" className={toggle(deliveryRequired)} onClick={() => setDeliveryRequired(!deliveryRequired)} aria-pressed={deliveryRequired}>
+                <Truck className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                <span className="flex-1"><span className="block font-semibold">{L('Add Transport & Delivery')}</span><span className="block text-sm text-forge-700">{L('Secure vehicle transport')}</span></span>
+                {deliveryRequired && <Check className="w-5 h-5 text-brand-red flex-shrink-0" />}
+              </button>
+              <button type="button" className={toggle(installationRequired)} onClick={() => setInstallationRequired(!installationRequired)} aria-pressed={installationRequired}>
+                <Wrench className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                <span className="flex-1"><span className="block font-semibold">{L('Add On-Site Structural')}</span><span className="block text-sm text-forge-700">{L('Structural welding, bolting')}</span></span>
+                {installationRequired && <Check className="w-5 h-5 text-brand-red flex-shrink-0" />}
+              </button>
             </div>
-          </div>
 
-          {/* Right Column: Estimated Fabrication Quote & Submit Button (4 Cols) */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="sticky top-24 space-y-6">
-              
-              {/* SECTION 6: QUOTE SUMMARY / ESTIMATE CARD */}
-              <div className="bg-white border border-lime-300 rounded-sm p-6 space-y-5 shadow-xs">
-                <div className="flex items-center justify-between border-b border-lime-300 pb-3">
-                  <div className="flex items-center space-x-2">
-                    {hasPredefinedPrice ? (
-                      <Calculator className="w-5 h-5 text-brand-red" />
-                    ) : (
-                      <FileText className="w-5 h-5 text-amber-600" />
-                    )}
-                    <h3 className="text-sm font-bold text-forge  ">
-                      {hasPredefinedPrice
-                        ? (language === 'am' ? 'ግምታዊ የማምረቻ ዋጋ' : 'Estimated Fabrication Quote')
-                        : (language === 'am' ? 'የብጁ ትዕዛዝ ማጠቃለያ' : 'Custom Order Request')}
-                    </h3>
-                  </div>
-                  {!hasPredefinedPrice && (
-                    <span className="text-[10px] font-bold text-amber-800 bg-transparent px-2 py-0.5 rounded-sm border border-amber-200  ">
-                      {language === 'am' ? 'ብጁ ትዕዛዝ' : 'Custom Request'}
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-3.5 text-xs">
-                  {hasPredefinedPrice && selectedProduct && (
-                    <div className="pb-2.5 border-b border-lime-300 space-y-1">
-                      <div className="flex justify-between items-start text-forge-700">
-                        <span className="text-forge-500">{language === 'am' ? 'የምርት ዋጋ' : 'Catalog Price'}:</span>
-                        <span className="font-mono font-bold text-forge text-xs text-right">
-                          {unitPrice.toLocaleString()} {language === 'am' ? 'ብር / ፍሬ' : 'ETB / unit'}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-forge-500 truncate">
-                        {selectedProduct.sku ? `[${selectedProduct.sku}] ` : ''}
-                        {language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center text-forge-700">
-                    <span>{language === 'am' ? 'ብዛት' : 'Quantity'}:</span>
-                    <span className="font-mono font-bold text-forge text-sm">
-                      {quantity > 0 ? quantity : 1} {language === 'am' ? 'ፍሬ' : 'unit(s)'}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center text-forge-700">
-                    <span>{language === 'am' ? 'ትራንስፖርት' : 'Workshop Delivery'}:</span>
-                    <span className={`font-semibold ${deliveryRequired ? 'text-timber' : 'text-forge-500'}`}>
-                      {deliveryRequired
-                        ? (hasPredefinedPrice ? `+1,500 ${language === 'am' ? 'ብር' : 'ETB'}` : (language === 'am' ? 'ተካቷል' : 'Included'))
-                        : (language === 'am' ? 'አልተካተተም' : 'Not Included')}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center text-forge-700">
-                    <span>{language === 'am' ? 'የቦታው ተከላ' : 'On-Site Fitting'}:</span>
-                    <span className={`font-semibold ${installationRequired ? 'text-timber' : 'text-forge-500'}`}>
-                      {installationRequired
-                        ? (hasPredefinedPrice ? `+2,500 ${language === 'am' ? 'ብር' : 'ETB'}` : (language === 'am' ? 'ተካቷል' : 'Included'))
-                        : (language === 'am' ? 'አልተካተተም' : 'Not Included')}
-                    </span>
-                  </div>
-
-                  {hasPredefinedPrice && baselineQuote !== null ? (
-                    <div className="pt-3 border-t border-lime-300 space-y-1">
-                      <span className="text-[11px] font-bold text-forge-500  block">
-                        {language === 'am' ? 'ግምታዊ የዎርክሾፕ መነሻ ዋጋ' : 'Approximate Workshop Baseline'}
-                      </span>
-                      <div className="text-2xl font-medium text-forge font-mono flex items-baseline gap-1.5">
-                        <span>{baselineQuote.toLocaleString()}</span>
-                        <span className="text-sm font-sans font-bold text-brand-red">
-                          {language === 'am' ? 'ብር' : 'ETB'}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-forge-500 leading-tight pt-1">
-                        {language === 'am'
-                          ? '* ይህ በድረ-ገጹ ላይ በተዘረዘረው የምርት መነሻ ዋጋ ላይ የተመሰረተ ግምታዊ ዋጋ ነው። የመጨረሻው ትክክለኛ ዋጋ የዎርክሾፕ ቡድናችን የፕሮጀክቱን ዝርዝር መረጃ ከመረመረ በኋላ የሚወሰን ይሆናል።'
-                          : '* Approximate baseline estimate based on catalog starting price. The final binding quotation is confirmed by HARA WORKSHOP after reviewing your architectural drawings and specifications.'}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="pt-3 border-t border-lime-300">
-                      <div className="bg-amber-50/90 border border-amber-200/90 rounded-sm p-3.5 space-y-2">
-                        <div className="flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-bold text-timber leading-snug">
-                              {language === 'am'
-                                ? 'ዋጋው ጥያቄዎ ከተገመገመ በኋላ የሚቀርብ ይሆናል።'
-                                : 'Price will be provided after reviewing your request.'}
-                            </p>
-                            <p className="text-[11px] text-amber-800/90 leading-relaxed mt-1">
-                              {language === 'am'
-                                ? 'የዎርክሾፕ ማናጀሩ የእርስዎን ብጁ መስፈርቶች፣ ዲዛይን እና ልኬቶች ገምግመው ተገቢውን የዋጋ ዝርዝር ለብቻው ያዘጋጃሉ።'
-                                : 'The workshop manager will review your custom request and provide a quotation separately.'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-[10px] text-forge-500 leading-tight pt-2">
-                        {language === 'am'
-                          ? '* ለብጁ ወይም በድረ-ገጹ ላልተዘረዘሩ የዕደ-ጥበብ ስራዎች በቅድሚያ አውቶማቲክ ዋጋ አይሰላም።'
-                          : '* Custom and bespoke fabrication orders are quoted individually without automated estimates.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full inline-flex items-center justify-center space-x-2 bg-brand-red hover:bg-brand-red-dark disabled:bg-forge-200 text-white font-bold py-4 px-6 rounded-sm text-xs   transition-all shadow-sm hover:shadow hover: active:scale-[0.98]"
-                >
-                  {submitting ? (
-                    <span>{language === 'am' ? 'እየተላከ ነው...' : 'Submitting to Workshop...'}</span>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>{language === 'am' ? 'ትዕዛዝ አስገባ' : 'Submit Order Request'}</span>
-                    </>
-                  )}
-                </button>
-
-                <div className="flex items-center justify-center gap-2 text-[11px] text-forge-500 pt-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{language === 'am' ? 'ቀጥታ ለዎርክሾፕ ማናጀር ሳሙኤል ይላካል' : 'Direct Dispatch to Manager Samuel'}</span>
-                </div>
+            {(deliveryRequired || installationRequired) && (
+              <div>
+                <label className={label} htmlFor="q-site">{L('Site Installation / Delivery Location')}</label>
+                <input id="q-site" value={siteLocation} onChange={(e) => setSiteLocation(e.target.value)} placeholder={L('e.g. Bole Medhanialem')} className={input()} />
               </div>
+            )}
 
-              {/* Direct Telegram Assist Box */}
-              <div className="bg-white border border-lime-300 rounded-sm p-5 space-y-3 text-xs text-left text-forge-700 shadow-xs">
-                <div className="flex items-center space-x-2 text-[#229ED9] font-bold  ">
-                  <Send className="w-4 h-4" />
-                  <span>{language === 'am' ? 'ጥያቄ አለዎት?' : 'Have Questions?'}</span>
+            <details className="group border border-lime-300 rounded-sm bg-lime-50">
+              <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold">{L('More details (optional)')}</summary>
+              <div className="px-4 pb-4 space-y-5">
+                <div>
+                  <label className={label} htmlFor="q-mat">{L('Material Preference (Optional)')}</label>
+                  <input id="q-mat" value={materialPreference} onChange={(e) => setMaterialPreference(e.target.value)} placeholder={L('e.g. Mild Steel')} className={input()} />
                 </div>
-                <p className="text-forge-700 leading-relaxed text-[11px]">
-                  {language === 'am'
-                    ? 'የዎርክሾፕ ማናጀራችንን ሳሙኤልን በቴሌግራም በማነጋገር ፈጣን መልስ ማግኘት ይችላሉ።'
-                    : 'Contact Workshop Manager Samuel directly on Telegram for real-time guidance on dimensions or custom designs.'}
+                <div>
+                  <label className={label} htmlFor="q-date">{L('Preferred Target Completion Date (Optional)')}</label>
+                  <input id="q-date" type="date" value={preferredDate} onChange={(e) => setPreferredDate(e.target.value)} className={input()} />
+                </div>
+                <div>
+                  <label className={label} htmlFor="q-notes">{L('Customization Requests & Specific Notes (Optional)')}</label>
+                  <textarea id="q-notes" rows={3} value={customerNotes} onChange={(e) => setCustomerNotes(e.target.value)} placeholder={L('e.g. Specific finish color')} className={input()} />
+                </div>
+                {!selectedProduct && (
+                  <div>
+                    <label className={label} htmlFor="q-code">{L('Product Code / Model SKU')}</label>
+                    <input id="q-code" value={customProductCode} onChange={(e) => setCustomProductCode(e.target.value)} placeholder={L('e.g. CHR-001')} className={input()} />
+                  </div>
+                )}
+              </div>
+            </details>
+          </div>
+        )}
+
+        {/* ---------- STEP 3: you + review ---------- */}
+        {step === 3 && (
+          <div className="space-y-6">
+            <div>
+              <label className={label} htmlFor="q-name">{L('Customer Name *')}</label>
+              <input id="q-name" value={customerName} autoComplete="name" onChange={(e) => { setCustomerName(e.target.value); if (validationErrors.customerName) setValidationErrors((p) => ({ ...p, customerName: '' })); }}
+                placeholder={L('e.g. Abebe Kebede')} className={input(validationErrors.customerName)} />
+              {fieldError(validationErrors.customerName)}
+            </div>
+
+            <div>
+              <PhoneInputWithCountry
+                value={phoneNumber}
+                onChange={(phone, _isValid, countryCode) => {
+                  setPhoneNumber(phone);
+                  setPhoneCountry(countryCode);
+                  if (validationErrors.phoneNumber) {
+                    const res = validatePhoneNumber(phone, countryCode, language);
+                    if (res.isValid) setValidationErrors((prev) => ({ ...prev, phoneNumber: '' }));
+                  }
+                }}
+                onBlur={() => {
+                  const res = validatePhoneNumber(phoneNumber, phoneCountry, language);
+                  if (!res.isValid && phoneNumber.trim()) setValidationErrors((prev) => ({ ...prev, phoneNumber: res.error || '' }));
+                }}
+                error={validationErrors.phoneNumber}
+              />
+            </div>
+
+            <div>
+              <label className={label} htmlFor="q-email">{L('Email Address *')}</label>
+              <input id="q-email" type="email" value={email} autoComplete="email" onChange={(e) => { setEmail(e.target.value); if (validationErrors.email) setValidationErrors((p) => ({ ...p, email: '' })); }}
+                placeholder="name@example.com" className={input(validationErrors.email)} />
+              {fieldError(validationErrors.email)}
+            </div>
+
+            <section className="bg-white border border-lime-300 rounded-sm p-5">
+              <h2 className="font-display text-xl">{L('Review your request')}</h2>
+              <dl className="mt-3 divide-y divide-lime-300 text-sm">
+                {[
+                  [L('Service Category'), serviceCategory],
+                  [L('Project Title'), projectTitle],
+                  [L('Quantity'), String(quantity || quantityInput)],
+                  ...(selectedProduct ? [[L('Selected Product'), `${selectedProduct.name}${selectedProduct.sku ? ` (${selectedProduct.sku})` : ''}`]] : []),
+                  [L('Delivery'), deliveryRequired ? L('Included') : L('Not Included')],
+                  [L('Installation'), installationRequired ? L('Included') : L('Not Included')],
+                  ...(attachments.length ? [[L('Files attached'), String(attachments.length)]] : []),
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-forge-500">{k}</dt><dd className="font-medium text-right">{v}</dd></div>
+                ))}
+              </dl>
+              {hasPredefinedPrice && baselineQuote !== null ? (
+                <p className="mt-3 pt-3 border-t border-lime-300 flex items-baseline justify-between">
+                  <span className="text-sm text-forge-700">{L('Approximate Workshop Baseline')}</span>
+                  <span className="text-lg font-semibold tabular-nums">ETB {baselineQuote.toLocaleString('en-US')}</span>
                 </p>
-                <a
-                  href="https://t.me/Manager_Samuel_A"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center space-x-1.5 w-full bg-[#229ED9] hover:bg-[#1a8dc4] text-white font-bold py-2.5 px-3 rounded-sm text-xs shadow-xs transition"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>@Manager_Samuel_A</span>
-                </a>
+              ) : (
+                <p className="mt-3 pt-3 border-t border-lime-300 text-sm text-forge-700">{L('Price will be provided after reviewing your request.')}</p>
+              )}
+            </section>
+
+            {errorMsg && (
+              <div className="p-4 bg-red-50 border border-red-200 rounded-sm text-sm text-red-700 flex items-start gap-2">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" /> <span>{errorMsg}</span>
               </div>
-            </div>
+            )}
           </div>
-        </form>
-      </div>
+        )}
+
+        {/* Navigation */}
+        <div className="mt-10 flex items-center justify-between gap-4">
+          {step > 1 ? (
+            <button type="button" onClick={() => { setStep(step - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className="px-6 py-3 text-sm font-semibold border border-forge-400 rounded-sm hover:border-forge transition-colors">{L('Back')}</button>
+          ) : <span />}
+          {step < 3 ? (
+            <button type="submit" className="px-8 py-3.5 text-sm font-semibold bg-forge text-white rounded-sm hover:bg-forge-800 transition-colors inline-flex items-center gap-2">
+              {L('Next')} <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button type="submit" disabled={submitting} className="px-8 py-3.5 text-sm font-semibold bg-brand-red text-white rounded-sm hover:bg-brand-red-dark disabled:bg-forge-200 transition-colors inline-flex items-center gap-2">
+              {submitting ? L('Submitting to Workshop...') : L('Submit Order Request')} {!submitting && <Send className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
+
+        <p className="mt-8 text-center text-sm text-forge-700">
+          {L('Or message us on Telegram')}:{' '}
+          <a href="https://t.me/Manager_Samuel_A" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-red hover:text-brand-red-dark">@Manager_Samuel_A</a>
+        </p>
+      </form>
     </div>
   );
 };

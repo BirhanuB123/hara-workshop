@@ -12,7 +12,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
 import { useProductOrderStore } from '../../store/productOrderStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
-import { getProductImageUrl, resolveProductImagePath } from '../../utils/productUtils';
+import { getProductImageUrl, resolveProductImagePath } from '../../utils/productUtils';
+import { img } from '../../utils/siteImages';
 
 export const ProductDetailPage: React.FC = () => {
   const { serviceSlug, productSlug, id } = useParams<{ 
@@ -269,7 +270,7 @@ export const ProductDetailPage: React.FC = () => {
                     alt={prodName}
                     className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/hara-official-logo.png';
+                      (e.target as HTMLImageElement).src = img('/hara-official-logo.png');
                     }}
                   />
                 ) : (
@@ -765,7 +766,7 @@ export const ProductDetailPage: React.FC = () => {
                       alt={relName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/hara-official-logo.png';
+                        (e.target as HTMLImageElement).src = img('/hara-official-logo.png');
                       }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-forge/50 via-transparent to-transparent opacity-60" />

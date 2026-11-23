@@ -9,6 +9,7 @@ import { productsRouter } from './routes/products.js';
 import { servicesRouter } from './routes/services.js';
 import { contactRouter } from './routes/contact.js';
 import { quotationsRouter } from './routes/quotations.js';
+import { siteImagesRouter } from './routes/siteImages.js';
 
 export const app = express();
 app.set('trust proxy', 1);
@@ -28,7 +29,7 @@ app.use(globalLimiter);
 const health = (_req: Request, res: Response) => res.json({ status: 'ok', service: 'hara-api' });
 app.get(['/', '/health', '/api/health'], health);
 
-app.use('/api', settingsRouter, productsRouter, servicesRouter, contactRouter, quotationsRouter);
+app.use('/api', settingsRouter, productsRouter, servicesRouter, contactRouter, quotationsRouter, siteImagesRouter);
 
 app.use((_req, res) => { res.status(404).json({ detail: 'Not found.' }); });
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -14,7 +14,8 @@ import { servicesApi, productsApi, extractResults } from '../../services/api';
 import { Service, Product } from '../../types';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
-import { getServiceImageUrl } from '../../utils/productUtils';
+import { getServiceImageUrl } from '../../utils/productUtils';
+import { img } from '../../utils/siteImages';
 
 // Mapping fallback high-resolution imagery and capabilities for the 3 primary services
 const SERVICE_ENHANCEMENTS: Record<string, {
@@ -26,7 +27,7 @@ const SERVICE_ENHANCEMENTS: Record<string, {
   capabilitiesAm: string[];
 }> = {
   'Metal Works': {
-    image: '/images/services/service-metal-works.jpg',
+    image: img('/images/services/service-metal-works.jpg'),
     badge: 'Heavy Fabrication & Welding',
     badgeAm: 'የከባድ ብረት ማምረቻ እና ብየዳ',
     icon: Wrench,
@@ -46,7 +47,7 @@ const SERVICE_ENHANCEMENTS: Record<string, {
     ]
   },
   'Wood Works': {
-    image: '/images/services/service-wood-works.jpg',
+    image: img('/images/services/service-wood-works.jpg'),
     badge: 'Artisan Carpentry & Joinery',
     badgeAm: 'የተመረጡ የእንጨት እቃዎች እና የእጅ ጥበብ',
     icon: Hammer,
@@ -66,7 +67,7 @@ const SERVICE_ENHANCEMENTS: Record<string, {
     ]
   },
   'Hybrid Metal + Wood Construction': {
-    image: '/images/services/service-hybrid-works.jpg',
+    image: img('/images/services/service-hybrid-works.jpg'),
     badge: 'Architectural Fusion Specialty',
     badgeAm: 'ልዩ የብረት እና የእንጨት ውህደት ስራዎች',
     icon: Layers,
@@ -262,7 +263,7 @@ export const ServicesPage: React.FC = () => {
         <div className="relative rounded-sm overflow-hidden border border-lime-300 shadow-sm bg-lime group">
           <div className="relative h-72 sm:h-96 w-full overflow-hidden">
             <img 
-              src="/images/services/service-hero-workshop.jpg" 
+              src={img("/images/services/service-hero-workshop.jpg")} 
               alt="Hara Workshop - Active Metal and Wood Fabrication Floor" 
               className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
             />
@@ -305,7 +306,7 @@ export const ServicesPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
             {services.map((service, index) => {
               const enhancement = SERVICE_ENHANCEMENTS[service.title] || {
-                image: '/images/services/service-metal-works.jpg',
+                image: img('/images/services/service-metal-works.jpg'),
                 badge: service.category_name || 'Fabrication',
                 badgeAm: 'ማምረቻ',
                 icon: Wrench,
