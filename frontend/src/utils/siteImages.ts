@@ -9,6 +9,7 @@ import { resolveBaseUrl } from './apiBase';
 type ImageMap = Record<string, string>;
 const CACHE_KEY = 'hara_site_images_v1';
 let map: ImageMap = {};
+let reverse: Record<string, string> = {};
 
 const valid = (v: unknown): v is ImageMap =>
   !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v as object).every((u) => typeof u === 'string');
@@ -58,6 +59,21 @@ export async function loadSiteImages(opts: { baseUrl?: string; timeoutMs?: numbe
     if (fresh) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch { /* ignore */ } }
     return fresh;
   });
-  if (cached) { map = cached; void refresh; return; }
-  map = (await refresh) ?? {};
+  if (cached) { map = cached; void refresh; }
+  else map = (await refresh) ?? {};
+  reverse = Object.fromEntries(Object.entries(map).map(([path, url]) => [url, path]));
+}
+
+/**
+ * Safety net: if a database image URL fails to load (CDN hiccup, half-finished migration), retry once with the
+ * original built-in file. Call once at start-up.
+ */
+export function installImageFallback(): void {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('error', (e) => {
+    const el = e.target as HTMLImageElement | null;
+    if (!el || el.tagName !== 'IMG' || el.dataset.siteFallback) return;
+    const original = reverse[el.currentSrc || el.src];
+    if (original) { el.dataset.siteFallback = '1'; el.src = original; }
+  }, true);
 }

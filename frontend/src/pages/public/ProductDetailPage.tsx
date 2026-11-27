@@ -1,10 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, ArrowRight, ShieldCheck, Truck, Wrench, Layers, PlusCircle, 
-  Clock, Phone, CheckCircle2, ChevronRight, ChevronLeft, X, ZoomIn, 
-  Hammer, Ruler, Palette, FileText
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock, Layers, Phone, PlusCircle, X, ZoomIn } from 'lucide-react';
 import { productsApi, extractResults } from '../../services/api';
 import { Product } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -12,7 +8,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
 import { useProductOrderStore } from '../../store/productOrderStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
-import { getProductImageUrl, resolveProductImagePath } from '../../utils/productUtils';
+import { getProductImageUrl, resolveProductImagePath } from '../../utils/productUtils';
 import { img } from '../../utils/siteImages';
 
 export const ProductDetailPage: React.FC = () => {
@@ -217,193 +213,154 @@ export const ProductDetailPage: React.FC = () => {
   const prodShortDesc = localize(product, 'short_description') || prodDesc;
   const prodMaterial = localize(product, 'material');
 
+  const heroImage = selectedImage || getProductImageUrl(product);
+  const price = Number(product.starting_price);
+  const dims = product.dimensions_length || product.dimensions_width || product.dimensions_height
+    ? `${product.dimensions_length || '-'} × ${product.dimensions_width || '-'} × ${product.dimensions_height || '-'} ${product.dimensions_unit || ''}`.trim()
+    : null;
+  const specs: [string, string][] = ([
+    [t('quote.serviceCategory'), serviceTitle],
+    [t('products.subcategory'), subcategoryDisplay || ''],
+    [t('products.primaryMaterial'), prodMaterial || ''],
+    [t('products.woodMaterials'), product.wood_materials || ''],
+    [t('products.metalMaterials'), product.metal_materials || ''],
+    [t('products.dimensionsLWH'), dims || t('products.customMadeToMeasure')],
+    [t('products.finishCoating'), product.finish_options || ''],
+    [t('products.productionTime'), product.estimated_production_time || ''],
+    [t('products.sku'), product.sku || ''],
+  ] as [string, string][]).filter(([, v]) => v);
+  const openActive = () => openLightbox(Math.max(0, galleryImages.findIndex((g) => g.image === selectedImage)));
+  const summary = 'cursor-pointer select-none py-4 text-base font-semibold flex items-center justify-between';
+
   return (
-    <div className="min-h-screen bg-lime text-left text-forge pb-20 space-y-16">
-      
-      {/* 1. BREADCRUMBS & HERO SECTION */}
-      <section className="relative bg-lime-50 border-b border-lime-300 pt-8 pb-16 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 relative z-10">
-          
-          {/* Breadcrumbs */}
-          <nav className="flex items-center gap-2 text-xs font-semibold text-forge-500">
-            <Link to="/" className="hover:text-forge transition-colors">{t('navigation.home')}</Link>
-            <span className="text-forge-200">/</span>
-            <Link to="/services" className="hover:text-forge transition-colors">{t('navigation.services')}</Link>
-            <span className="text-forge-200">/</span>
-            <Link to={`/services/${currentServiceSlug}`} className="text-brand-red hover:underline transition-colors">
-              {serviceTitle}
-            </Link>
-            {subcategoryDisplay && (
-              <>
-                <span className="text-forge-200">/</span>
-                <span className="text-forge-700 font-medium">{subcategoryDisplay}</span>
-              </>
+    <div className="bg-lime min-h-screen text-left text-forge pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <Link to={`/products?service=${currentServiceSlug}`} className="inline-flex items-center gap-1.5 text-sm text-forge-700 hover:text-brand-red transition-colors">
+          <ArrowLeft className="w-4 h-4" /> {t('navigation.products')}{subcategoryDisplay ? ` / ${subcategoryDisplay}` : ''}
+        </Link>
+      </div>
+
+      {/* Photo + the essentials */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-start">
+        <div className="space-y-3">
+          <button type="button" onClick={openActive} aria-label={t('products.expandLightbox')}
+            className="group relative block w-full aspect-[4/3] overflow-hidden rounded-sm bg-lime-50 cursor-zoom-in">
+            {heroImage ? (
+              <img src={heroImage} alt={prodName} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                onError={(e) => { (e.target as HTMLImageElement).src = img('/hara-official-logo.png'); }} />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-forge-500"><Layers className="w-14 h-14" /></div>
             )}
-            <span className="text-forge-200">/</span>
-            <span className="text-forge font-semibold truncate max-w-[200px] sm:max-w-none">{prodName}</span>
-          </nav>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-            
-            {/* Left: Interactive Image Gallery */}
-            <div className="lg:col-span-7 space-y-4">
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label={t('products.expandLightbox')}
-                onClick={() => {
-                  const activeIdx = Math.max(0, galleryImages.findIndex((img) => img.image === selectedImage));
-                  openLightbox(activeIdx);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    const activeIdx = Math.max(0, galleryImages.findIndex((img) => img.image === selectedImage));
-                    openLightbox(activeIdx);
-                  }
-                }}
-                className="bg-white border border-lime-300 rounded-sm overflow-hidden h-[400px] sm:h-[480px] relative flex items-center justify-center group shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
-              >
-                {selectedImage ? (
-                  <img
-                    src={selectedImage}
-                    alt={prodName}
-                    className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = img('/hara-official-logo.png');
-                    }}
-                  />
-                ) : (
-                  <div className="text-center text-forge-500">
-                    <Layers className="w-16 h-16 mx-auto mb-2" />
-                    <span className="text-xs  font-bold">{language === 'am' ? 'የሐራ ወርክሾፕ ምርት' : 'Hara Workshop Product'}</span>
-                  </div>
-                )}
-                
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-50 group-hover:opacity-70 transition-opacity" />
-
-                {/* Dynamic Product Code / SKU Overlay Badge */}
-                {product.sku && (
-                  <div className="absolute top-4 right-4 z-20 bg-brand-red text-white text-xs sm:text-sm font-mono font-bold px-3 py-1 rounded-sm shadow-sm  border border-white/20 flex items-center gap-1.5">
-                    <span>{product.sku}</span>
-                  </div>
-                )}
-
-                {/* Lightbox Zoom Icon Indicator */}
-                <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-md px-2.5 py-1.5 rounded-sm text-forge opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 text-xs z-10 shadow-sm">
-                  <ZoomIn className="w-3.5 h-3.5 text-brand-red" />
-                  <span>{t('products.expandLightbox')}</span>
-                </div>
-
-                {/* Service Category Badge on Hero Image */}
-                <div className="absolute bottom-4 left-4 z-10">
-                  <span className="px-3 py-1 rounded-sm text-xs font-bold   bg-white/95 backdrop-blur-md text-forge border border-lime-300 shadow-xs">
-                    {serviceTitle}
-                  </span>
-                </div>
-              </div>
-
-              {/* Thumbnails strip */}
-              {galleryImages.length > 1 && (
-                <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-                  {galleryImages.map((img, idx) => (
-                    <button
-                      key={img.id || idx}
-                      onClick={() => setSelectedImage(img.image)}
-                      className={`w-20 h-20 rounded-sm overflow-hidden border-2 transition-all shrink-0 ${
-                        selectedImage === img.image 
-                          ? 'border-brand-red scale-105 shadow-sm' 
-                          : 'border-lime-300 opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      <img src={img.image} alt={img.caption || product.name} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Right: Product Hero Information */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-3">
-                  <span className="text-sm font-semibold text-brand-red">
-                    {subcategoryDisplay || (language === 'am' ? 'ልዩ ስራ' : 'Custom Work')}
-                  </span>
-                  <StatusBadge status={product.stock_status} />
-                  <span className="text-xs text-forge-500 font-mono">SKU: {product.sku}</span>
-                </div>
-
-                <h1 className="text-3xl sm:text-4xl font-medium text-forge  tracking-tight leading-tight">
-                  {prodName}
-                </h1>
-
-                <p className="text-sm sm:text-base text-forge-700 leading-relaxed">
-                  {prodShortDesc}
-                </p>
-              </div>
-
-              {/* Pricing & Production Highlights */}
-              <div className="p-4 rounded-sm bg-white border border-lime-300 grid grid-cols-2 gap-4 shadow-xs">
-                <div>
-                  <span className="text-[11px] text-forge-500 block  font-bold">{t('products.baseRate')}</span>
-                  <span className="text-2xl font-medium text-forge tabular-nums">
-                    {product.starting_price > 0 
-                      ? `${Number(product.starting_price).toLocaleString()} ${t('common.etb')}` 
-                      : t('products.bySpecification')}
-                  </span>
-                  <span className="text-[11px] text-forge-500 block mt-0.5">
-                    {language === 'am' ? `በ${product.unit || 'እቃ'}` : `per ${product.unit || 'unit'}`}
-                  </span>
-                </div>
-
-                <div className="border-l border-lime-300 pl-4">
-                  <span className="text-[11px] text-forge-500 block  font-bold">{t('products.leadTime')}</span>
-                  <div className="flex items-center gap-1.5 mt-1 text-forge font-bold text-base">
-                    <Clock className="w-4 h-4 text-brand-red shrink-0" />
-                    <span>{product.estimated_production_time || (language === 'am' ? 'ከ7–14 የስራ ቀናት' : '7–14 Business Days')}</span>
-                  </div>
-                  <span className="text-[11px] text-timber font-semibold block mt-0.5">{t('products.boleWorkshop')}</span>
-                </div>
-              </div>
-
-              {/* Quick Feature Points */}
-              <div className="space-y-2 text-xs text-forge-700">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-timber shrink-0" />
-                  <span>{t('products.bespokePoint')}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-timber shrink-0" />
-                  <span>{t('products.coatingPoint')}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-timber shrink-0" />
-                  <span>{t('products.installPoint')}</span>
-                </div>
-              </div>
-
-              {/* Primary Action Buttons */}
-              <div className="pt-3 flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={handleRequestQuote}
-                  className="flex-1 inline-flex items-center justify-center space-x-2 bg-brand-red hover:bg-brand-red-dark text-white font-bold py-3.5 px-6 rounded-sm text-xs   transition-all shadow-sm hover:"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>{t('products.requestQuoteProduct')}</span>
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-white/90 px-2.5 py-1.5 rounded-sm text-xs text-forge opacity-0 group-hover:opacity-100 transition-opacity">
+              <ZoomIn className="w-3.5 h-3.5" /> {t('products.expandLightbox')}
+            </span>
+          </button>
+          {galleryImages.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {galleryImages.map((g, idx) => (
+                <button key={g.id || idx} type="button" onClick={() => setSelectedImage(g.image)}
+                  className={`w-16 h-16 shrink-0 overflow-hidden rounded-sm border-2 transition-colors ${selectedImage === g.image ? 'border-brand-red' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                  <img src={g.image} alt={g.caption || product.name} className="w-full h-full object-cover" />
                 </button>
-                <a
-                  href="tel:+251926629999"
-                  className="inline-flex items-center justify-center space-x-2 bg-white hover:bg-lime-50 text-forge font-semibold py-3.5 px-5 rounded-sm text-xs border border-lime-300 shadow-xs transition"
-                >
-                  <Phone className="w-4 h-4 text-brand-red" />
-                  <span>{t('common.callWorkshop')}</span>
-                </a>
-              </div>
+              ))}
             </div>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <div className="flex items-center gap-3 text-sm">
+              <span className="font-semibold text-brand-red">{subcategoryDisplay || serviceTitle}</span>
+              <StatusBadge status={product.stock_status} />
+            </div>
+            <h1 className="mt-2 text-3xl sm:text-4xl font-medium leading-tight">{prodName}</h1>
+            {prodShortDesc && <p className="mt-4 text-forge-700 leading-relaxed">{prodShortDesc}</p>}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-x-10 gap-y-4 py-5 border-y border-lime-300">
+            <div>
+              <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
+              <span className="text-3xl font-medium tabular-nums">
+                {price > 0 ? `${price.toLocaleString('en-US')} ${t('common.etb')}` : t('products.bySpecification')}
+              </span>
+              {price > 0 && <span className="block text-xs text-forge-500">{language === 'am' ? `ለ${product.unit || 'አንድ'}` : `per ${product.unit || 'unit'}`}</span>}
+            </div>
+            {product.estimated_production_time && (
+              <div>
+                <span className="block text-xs text-forge-500">{t('products.leadTime')}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold"><Clock className="w-4 h-4 text-brand-red" /> {product.estimated_production_time}</span>
+              </div>
+            )}
+          </div>
+
+          <ul className="space-y-2 text-sm text-forge-700">
+            {['bespokePoint', 'installPoint'].map((k) => (
+              <li key={k} className="flex items-start gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 text-timber shrink-0" /> {t(`products.${k}`)}</li>
+            ))}
+          </ul>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button onClick={handleRequestQuote} className="inline-flex items-center justify-center gap-2 px-7 py-4 bg-brand-red hover:bg-brand-red-dark text-white font-semibold rounded-sm transition-colors">
+              <PlusCircle className="w-5 h-5" /> {t('products.requestQuoteProduct')}
+            </button>
+            <a href="tel:+251926629999" className="inline-flex items-center justify-center gap-2 px-7 py-4 border border-forge-400 hover:border-forge font-semibold rounded-sm transition-colors">
+              <Phone className="w-4 h-4 text-brand-red" /> {t('common.callWorkshop')}
+            </a>
           </div>
         </div>
       </section>
+
+      {/* Details, collapsed by default */}
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {prodDesc && prodDesc !== prodShortDesc && <p className="mb-6 text-forge-700 leading-relaxed">{prodDesc}</p>}
+        <div className="divide-y divide-lime-300 border-y border-lime-300">
+          <details open className="group">
+            <summary className={summary}>{t('products.specsTitle')}<span className="text-forge-500 text-xl leading-none transition-transform group-open:rotate-45">+</span></summary>
+            <dl className="pb-4 text-sm divide-y divide-lime-300/70">
+              {specs.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-6 py-2.5"><dt className="text-forge-500">{k}</dt><dd className="font-medium text-right">{v}</dd></div>
+              ))}
+            </dl>
+          </details>
+          <details className="group">
+            <summary className={summary}>{t('products.customizationTitle')}<span className="text-forge-500 text-xl leading-none transition-transform group-open:rotate-45">+</span></summary>
+            <div className="pb-4 text-sm text-forge-700 space-y-2 leading-relaxed">
+              {product.customization_options ? <p>{product.customization_options}</p> : <p>{t('products.yesCustom')}</p>}
+              {product.finish_options && <p><span className="font-semibold text-forge">{t('products.colorPalette')}: </span>{product.finish_options}</p>}
+            </div>
+          </details>
+          <details className="group">
+            <summary className={summary}>{t('products.applicationsTitle')}<span className="text-forge-500 text-xl leading-none transition-transform group-open:rotate-45">+</span></summary>
+            <div className="pb-4 text-sm text-forge-700 space-y-2 leading-relaxed">
+              <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1">
+                {['resVillas', 'commOffices', 'hospDining', 'indPublic'].map((k) => <li key={k}>• {t(`products.${k}`)}</li>)}
+              </ul>
+              {product.applications && <p>{product.applications}</p>}
+            </div>
+          </details>
+        </div>
+      </section>
+
+      {/* Related */}
+      {relatedProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+          <h2 className="text-2xl sm:text-3xl font-medium">{t('products.moreFromCategory')}</h2>
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
+            {relatedProducts.map((rel) => {
+              const rp = Number(rel.starting_price);
+              return (
+                <Link key={rel.sku || rel.id} to={`/products/${rel.sku || rel.id}`} className="group block">
+                  <div className="aspect-[4/3] overflow-hidden rounded-sm bg-lime-50">
+                    <img src={getProductImageUrl(rel)} alt={localize(rel, 'name')} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  </div>
+                  <h3 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 group-hover:text-brand-red transition-colors">{localize(rel, 'name')}</h3>
+                  {rp > 0 && <p className="mt-1 text-sm font-semibold tabular-nums">ETB {rp.toLocaleString('en-US')}</p>}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 2. LIGHTBOX / FULLSCREEN VIEWER MODAL */}
       {isLightboxOpen && galleryImages[lightboxIndex] && (
@@ -489,357 +446,6 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* 3. PRODUCT SPECIFICATIONS TABLE & DETAILED DESCRIPTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Detailed Description */}
-          <div className="lg:col-span-7 bg-white border border-lime-300 rounded-sm p-6 sm:p-8 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-lime-300 pb-3">
-              <FileText className="w-5 h-5 text-brand-red" />
-              <h3 className="text-lg font-bold text-forge  ">
-                {t('products.techOverview')}
-              </h3>
-            </div>
-            
-            <p className="text-sm text-forge-700 leading-relaxed whitespace-pre-line">
-              {prodDesc}
-            </p>
-
-            <div className="pt-4 border-t border-lime-300 flex flex-wrap gap-4 text-xs text-forge-500">
-              <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-brand-red" />
-                <span>{t('products.siteDelivery')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Wrench className="w-4 h-4 text-brand-red" />
-                <span>{t('products.anchoringFitout')}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Specifications Table */}
-          <div className="lg:col-span-5 bg-white border border-lime-300 rounded-sm p-6 sm:p-8 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-lime-300 pb-3">
-              <Ruler className="w-5 h-5 text-brand-red" />
-              <h3 className="text-lg font-bold text-forge  ">
-                {t('products.specsTitle')}
-              </h3>
-            </div>
-
-            <div className="divide-y divide-stone-200 text-xs">
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('quote.serviceCategory')}</span>
-                <span className="font-bold text-forge ">{serviceTitle}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.subcategory')}</span>
-                <span className="font-semibold text-forge">{subcategoryDisplay || (language === 'am' ? 'የስነ-ህንፃ አካል' : 'Architectural Component')}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.primaryMaterial')}</span>
-                <span className="font-semibold text-forge">{prodMaterial}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.dimensionsLWH')}</span>
-                <span className="font-semibold text-forge">
-                  {product.dimensions_length || product.dimensions_width || product.dimensions_height ? (
-                    `${product.dimensions_length || '-'} × ${product.dimensions_width || '-'} × ${product.dimensions_height || '-'} ${product.dimensions_unit || 'cm'}`
-                  ) : (
-                    t('products.customMadeToMeasure')
-                  )}
-                </span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.finishCoating')}</span>
-                <span className="font-semibold text-forge truncate max-w-[200px] text-right">
-                  {product.finish_options || (language === 'am' ? 'ፓውደር ኮቲንግ / ፖሊዩሪቴን' : 'Powder Coated / Polyurethane')}
-                </span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.productionTime')}</span>
-                <span className="font-semibold text-brand-red">
-                  {product.estimated_production_time || (language === 'am' ? 'ከ7–14 የስራ ቀናት' : '7–14 Business Days')}
-                </span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.customization')}</span>
-                <span className="font-semibold text-timber">{t('products.bespokeSizing')}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-forge-500">{t('products.installation')}</span>
-                <span className="font-semibold text-forge">{t('products.onSiteFitting')}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. MATERIALS & CRAFTSMANSHIP EXPLANATION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="border-b border-lime-300 pb-4">
-          <span className="text-xs font-bold text-brand-red  ">
-            {language === 'am' ? 'የምህንድስና ጥራት' : 'Engineering Integrity'}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-medium text-forge  mt-1">
-            {t('products.craftsmanshipStandards')}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Metal Standards */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 space-y-3 hover:border-lime-300 transition shadow-xs">
-            <div className="w-10 h-10 rounded-sm bg-brand-red/10 border border-brand-red/20 text-brand-red flex items-center justify-center">
-              <Wrench className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm font-bold text-forge  ">{t('products.metalStructuralSteel')}</h3>
-            <p className="text-xs text-forge-700 leading-relaxed">
-              {product.metal_materials || (language === 'am' ? 'የመጀመሪያ ደረጃ መዋቅራዊ ብረት፣ የክብ እና የካሬ ቱቦዎች፣ እና በሌዘር የተቆረጡ ጠንካራ ፕሌቶች። እያንዳንዱ መገጣጠሚያ በTIG/MIG ብየዳ በጥልቀት ተበይዶ ያለምንም ክፍተት ይሞረዳል/ይጸዳል።' : 'Prime structural mild steel, hollow section framing (RHS/SHS), solid wrought pickets, and precision laser-cut sheet plates. Every joint is MIG/TIG welded with deep penetration and ground seamless.')}
-            </p>
-            <div className="text-[11px] text-forge-500 border-t border-lime-300 pt-2 font-mono">
-              {language === 'am' ? 'ጥበቃ፡ ከዝገት መከላከያ ፕራይመር + የኤሌክትሮስታቲክ ፓውደር ኮት ቀለም።' : 'Protection: Zinc-phosphate anti-rust primer + electrostatic powder coat.'}
-            </div>
-          </div>
-
-          {/* Wood Standards */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 space-y-3 hover:border-lime-300 transition shadow-xs">
-            <div className="w-10 h-10 rounded-sm bg-lime border border-lime-300 text-timber flex items-center justify-center">
-              <Hammer className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm font-bold text-forge  ">{t('products.hardwoodJoinery')}</h3>
-            <p className="text-xs text-forge-700 leading-relaxed">
-              {product.wood_materials || (language === 'am' ? 'በእቶን የደረቁ የሀገር ውስጥ እና የውጭ ጠንካራ እንጨቶች (ጥቁር እንጨት፣ ዋንዛ፣ ማሆጋኒ፣ እና ቲክ) እንዳይጣመሙ ከ12% በታች የውሃ ይዘት የተጠበቁ። በባህላዊና ዘመናዊ የእንጨት ማያያዣዎች በጥንቃቄ የተገጣጠሙ።' : 'Kiln-dried Ethiopian hardwoods (Tikur Inchet, Wanza / Cordia Africana, Mahogany, and Solid Teak) conditioned under 12% moisture to prevent warping. Hand-fitted with mortise-and-tenon or biscuit joints.')}
-            </p>
-            <div className="text-[11px] text-forge-500 border-t border-lime-300 pt-2 font-mono">
-              {language === 'am' ? 'አጨራረስ፡ እርጥበት መቋቋም የሚችል የፖሊዩሪቴን ቫርኒሽ እና የተፈጥሮ ቲክ ዘይት።' : 'Finishing: Multi-coat moisture-resistant polyurethane & natural teak oil.'}
-            </div>
-          </div>
-
-          {/* Hybrid Integration */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 space-y-3 hover:border-lime-300 transition shadow-xs">
-            <div className="w-10 h-10 rounded-sm bg-lime border border-lime-300 text-forge-700 flex items-center justify-center">
-              <Layers className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm font-bold text-forge  ">{t('products.hybridIntegration')}</h3>
-            <p className="text-xs text-forge-700 leading-relaxed">
-              {language === 'am' ? 'የተፈጥሮ እንጨት ከአየር ንብረት ጋር ሲሰፋና ሲኮማተር ከብረቱ ጋር እንዳይጋጭ ታስቦ በተሰሩ ልዩ ማያያዣዎች የተገነባ። ድብቅ ጠንካራ ብሎኖች የመዋቅር ጥንካሬንና ዘመናዊ ውበትን ይጠብቃሉ።' : 'Engineered with expansion-relief mounting brackets to accommodate natural wood breathing against rigid steel chassis. Concealed heavy-duty fasteners maintain structural rigidity and clean architectural aesthetics.'}
-            </p>
-            <div className="text-[11px] text-forge-500 border-t border-lime-300 pt-2 font-mono">
-              {language === 'am' ? 'ምርመራ፡ ለከባድ የንግድ እና የመኖሪያ አገልግሎት ክብደት የተፈተነ።' : 'Testing: Load-tested for heavy domestic and commercial duty.'}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. CUSTOMIZATION OPTIONS & APPLICATIONS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
-          {/* Customization Options */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-8 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-lime-300 pb-3">
-              <Palette className="w-5 h-5 text-brand-red" />
-              <h3 className="text-lg font-bold text-forge  ">
-                {t('products.customizationTitle')}
-              </h3>
-            </div>
-
-            <p className="text-xs text-forge-500">
-              {t('products.customizationSubtitle')}
-            </p>
-
-            <div className="space-y-3 pt-2">
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm">
-                <span className="text-xs font-bold text-brand-red block ">{t('products.dimScaling')}</span>
-                <span className="text-xs text-forge-700 mt-0.5 block">
-                  {product.customization_options || (language === 'am' ? 'የቦታዎን ስፋት የሚያሟላ ብጁ ርዝመት፣ ወርድ እና ቁመት።' : 'Custom length, width, and height to match your space constraints.')}
-                </span>
-              </div>
-
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm">
-                <span className="text-xs font-bold text-brand-red block ">{t('products.colorPalette')}</span>
-                <span className="text-xs text-forge-700 mt-0.5 block">
-                  {product.finish_options || (language === 'am' ? 'ጥቁር ማት፣ የነሐስ ቀለም፣ ክሊር ኮት ያለው ተፈጥሯዊ ብረት፣ የዎልነት ወይም የኦክ እንጨት ቀለም።' : 'Matte black, bronze patina, industrial raw steel with clear coat, walnut or golden oak stains.')}
-                </span>
-              </div>
-
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm">
-                <span className="text-xs font-bold text-brand-red block ">{t('products.optionalAddons')}</span>
-                <span className="text-xs text-forge-700 mt-0.5 block">
-                  {language === 'am' ? 'አብሮ የተሰራ ሞቃት የLED ብርሃን መስመር፣ ለስላሳ ዝጊ ብሉም (Blum) እቃዎች፣ አስተማማኝ ቁልፎች፣ ወይም በሌዘር የተሰሩ የጌጣጌጥ ቅርጾች።' : 'Integrated LED warm lighting channels, soft-close Blum hardware, security multipoint locks, or decorative laser filigree.'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Typical Applications */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-8 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-lime-300 pb-3">
-              <ShieldCheck className="w-5 h-5 text-brand-red" />
-              <h3 className="text-lg font-bold text-forge  ">
-                {t('products.applicationsTitle')}
-              </h3>
-            </div>
-
-            <p className="text-xs text-forge-500">
-              {t('products.applicationsSubtitle')}
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm space-y-1">
-                <span className="text-xs font-bold text-forge block ">{t('products.resVillas')}</span>
-                <p className="text-[11px] text-forge-700">{t('products.resVillasDesc')}</p>
-              </div>
-
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm space-y-1">
-                <span className="text-xs font-bold text-forge block ">{t('products.commOffices')}</span>
-                <p className="text-[11px] text-forge-700">{t('products.commOfficesDesc')}</p>
-              </div>
-
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm space-y-1">
-                <span className="text-xs font-bold text-forge block ">{t('products.hospDining')}</span>
-                <p className="text-[11px] text-forge-700">{t('products.hospDiningDesc')}</p>
-              </div>
-
-              <div className="p-3 bg-lime-50 border border-lime-300 rounded-sm space-y-1">
-                <span className="text-xs font-bold text-forge block ">{t('products.indPublic')}</span>
-                <p className="text-[11px] text-forge-700">{t('products.indPublicDesc')}</p>
-              </div>
-            </div>
-
-            {product.applications && (
-              <div className="p-3 bg-brand-red/5 border border-brand-red/20 rounded-sm text-xs text-forge-700">
-                <strong className="text-brand-red ">{t('products.verifiedEnvironments')} </strong>
-                {product.applications}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. RELATED PRODUCTS FROM SAME SERVICE */}
-      {relatedProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex items-end justify-between border-b border-lime-300 pb-4">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-medium text-forge  mt-1">
-                {t('products.relatedTitle')}
-              </h2>
-            </div>
-            <Link
-              to={`/services/${currentServiceSlug}`}
-              className="text-xs font-semibold text-brand-red hover:underline flex items-center gap-1"
-            >
-              <span>{t('products.exploreAllCategory', { category: serviceTitle })}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {relatedProducts.map((rel) => {
-              const relUrl = `/services/${currentServiceSlug}/products/${rel.slug || rel.sku || rel.id}`;
-              const relImage = getProductImageUrl(rel);
-              const relName = localize(rel, 'name');
-              const relDesc = localize(rel, 'short_description') || localize(rel, 'description');
-              const relMaterial = localize(rel, 'material');
-
-              return (
-                <div
-                  key={rel.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={relName}
-                  onClick={() => navigate(relUrl)}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate(relUrl);
-                    }
-                  }}
-                  className="bg-white border border-lime-300 rounded-sm overflow-hidden flex flex-col justify-between hover:border-brand-red/60 hover:shadow-lg transition-all duration-300 group cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
-                >
-                  <div className="h-44 bg-lime relative overflow-hidden">
-                    <img
-                      src={relImage}
-                      alt={relName}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = img('/hara-official-logo.png');
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-forge/50 via-transparent to-transparent opacity-60" />
-                    <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded text-[10px] font-bold   bg-white/95 text-forge border border-lime-300 shadow-xs">
-                      {relMaterial || (language === 'am' ? 'ልዩ ስራ' : 'Custom')}
-                    </span>
-                    {/* Dynamic Product Code / SKU Overlay Badge */}
-                    {rel.sku && (
-                      <span className="absolute top-2 right-2 z-10 bg-brand-red text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow-sm  border border-white/20">
-                        {rel.sku}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h4 className="text-sm font-bold text-forge group-hover:text-brand-red transition-colors line-clamp-1">
-                        {relName}
-                      </h4>
-                      <p className="text-xs text-forge-700 line-clamp-2 mt-1">
-                        {relDesc}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-lime-300 flex items-center justify-between text-xs">
-                      <span className="text-forge font-mono font-bold">
-                        {rel.starting_price > 0 ? `${Number(rel.starting_price).toLocaleString()} ${t('common.etb')}` : t('products.bySpecification')}
-                      </span>
-                      <span className="text-brand-red font-semibold flex items-center gap-0.5">
-                        <span>{t('products.viewDetails')}</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 7. CALL TO ACTION: REQUEST QUOTE FOR THIS PRODUCT */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-sm overflow-hidden bg-brushed-steel p-8 sm:p-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            <div className="lg:col-span-8 space-y-3">
-              <h2 className="text-2xl sm:text-3xl font-medium text-white  tracking-tight">
-                {t('products.readyToCommission', { name: prodName })}
-              </h2>
-              <p className="text-sm text-forge-200 leading-relaxed max-w-2xl">
-                {t('products.commissionDesc')}
-              </p>
-            </div>
-
-            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-center">
-              <button
-                onClick={handleRequestQuote}
-                className="w-full inline-flex items-center justify-center space-x-2 bg-brand-red hover:bg-brand-red-dark text-white font-bold py-3.5 px-6 rounded-sm text-xs   transition-all shadow-sm hover:"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>{t('products.requestQuoteItem')}</span>
-              </button>
-              <a
-                href="tel:+251926629999"
-                className="w-full inline-flex items-center justify-center space-x-2 bg-white hover:bg-lime-50 text-forge font-semibold py-3 px-5 rounded-sm text-xs border border-lime-300 shadow-xs transition"
-              >
-                <Phone className="w-4 h-4 text-brand-red" />
-                <span>{t('products.callWorkshopEngineer')}</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };

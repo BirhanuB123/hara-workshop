@@ -1,20 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Wrench, 
-  CheckCircle2, 
-  Sparkles, 
-  Layers, 
-  Hammer,
-  ShieldCheck,
-  ArrowRight,
-  Phone
-} from 'lucide-react';
+import { Wrench, Layers, Hammer, ArrowRight, Phone } from 'lucide-react';
 import { servicesApi, productsApi, extractResults } from '../../services/api';
 import { Service, Product } from '../../types';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
-import { getServiceImageUrl } from '../../utils/productUtils';
+import { getServiceImageUrl } from '../../utils/productUtils';
 import { img } from '../../utils/siteImages';
 
 // Mapping fallback high-resolution imagery and capabilities for the 3 primary services
@@ -244,215 +235,73 @@ export const ServicesPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-lime text-forge">
-      
-      {/* 1. Header Banner */}
-      <div className="bg-brushed-steel text-white border-b-4 border-brand-red py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-3">
-          <h1 className="text-4xl sm:text-5xl font-medium text-white">
-            {t('home.capabilitiesTitle')}
-          </h1>
-          <p className="text-sm sm:text-base text-forge-200 leading-relaxed max-w-2xl">
-            {t('home.capabilitiesSubtitle')}
-          </p>
+      <header className="bg-brushed-steel text-white border-b-4 border-brand-red">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <h1 className="text-4xl sm:text-5xl font-medium">{t('home.capabilitiesTitle')}</h1>
+          <p className="mt-3 max-w-2xl text-sm sm:text-base text-forge-200 leading-relaxed">{t('home.capabilitiesSubtitle')}</p>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
-
-        {/* 2. Active Workshop Atmosphere Hero Card (Clean & Bright Image Presentation) */}
-        <div className="relative rounded-sm overflow-hidden border border-lime-300 shadow-sm bg-lime group">
-          <div className="relative h-72 sm:h-96 w-full overflow-hidden">
-            <img 
-              src={img("/images/services/service-hero-workshop.jpg")} 
-              alt="Hara Workshop - Active Metal and Wood Fabrication Floor" 
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-            />
-            {/* Reduced, subtle gradient for clear photograph visibility with good contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-forge/85 via-forge/20 to-transparent" />
-            
-            <div className="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5 max-w-2xl text-left">
-                <span className="inline-flex items-center px-3 py-1 rounded-sm text-[11px] font-bold   bg-brand-red text-white shadow-sm">
-                  {t('home.boleArabsaFacility')}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-medium text-white  tracking-wide drop-shadow-sm">
-                  {language === 'am' ? 'ብረት ከእንጨት ጋር የሚገናኝበት' : 'Where Steel Meets Woodcraft'}
-                </h2>
-                <p className="text-xs sm:text-sm text-forge-200 drop-shadow-sm leading-relaxed">
-                  {language === 'am'
-                    ? 'ሙሉ በሙሉ በወርክሾፓችን ውስጥ የሚከናወን ምርት፡ ከጥሬ ብረቶች እና ከደረቁ እንጨቶች ጀምሮ እስከ መጨረሻው ገጠማ ድረስ።'
-                    : 'Full-cycle in-house fabrication: From raw structural beams and seasoned timber boards to finished architectural installations.'}
-                </p>
-              </div>
-
-              <div className="hidden md:flex items-center space-x-3 text-xs text-forge bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-sm border border-white/60 shadow-md">
-                <div className="flex items-center space-x-1.5 text-timber font-bold">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{t('home.trustControl')}</span>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {services.map((service) => {
+            const enhancement = SERVICE_ENHANCEMENTS[service.title];
+            const serviceSlug = getServiceSlug(service.slug || service.title);
+            const displayTitle = localize(service, 'title');
+            const displayDesc = localize(service, 'short_description') || localize(service, 'full_description');
+            const countNum = service.title === 'Metal Works'
+              ? (productCounts['METAL_WORKS'] || 15)
+              : service.title === 'Wood Works'
+              ? (productCounts['WOOD_WORKS'] || 50)
+              : (productCounts['HYBRID_METAL_WOOD'] || 25);
+            const countStr = `${countNum} ${language === 'am' ? 'ምርቶች ተዘጋጅተዋል' : 'Models Cataloged'}`;
+            return (
+              <Link key={service.id || serviceSlug} to={`/services/${serviceSlug}`} className="group block">
+                <div className="relative aspect-[4/3] md:aspect-[4/5] overflow-hidden rounded-sm bg-forge">
+                  <img
+                    src={getServiceImageUrl(service)}
+                    alt={displayTitle}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      const fallback = enhancement?.image || getServiceImageUrl(service.title);
+                      if (fallback && target.src !== fallback) target.src = fallback;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-forge/90 via-forge/20 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white">
+                    <h2 className="text-3xl font-medium">{displayTitle}</h2>
+                    {displayDesc && displayDesc !== displayTitle && <p className="mt-2 text-sm text-forge-200 line-clamp-2">{displayDesc}</p>}
+                  </div>
                 </div>
-                <span className="text-forge-200">•</span>
-                <span className="font-medium text-forge-700">{t('common.openMonSat')}</span>
-              </div>
-            </div>
-          </div>
+                <div className="mt-3 flex items-center justify-between text-sm">
+                  <span className="text-forge-700 tabular-nums">{countStr}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand-red">
+                    {t('products.viewDetails')} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
+      </section>
 
-        {/* 3. The 3 Primary Service Cards (Light & Warm Design System) */}
-        {loading ? (
-          <div className="py-16">
-            <LoadingSpinner text={t('common.loading')} />
+      <section className="bg-brushed-steel text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+          <div className="max-w-xl">
+            <h2 className="text-3xl sm:text-4xl font-medium">{t('services.consultationBannerTitle')}</h2>
+            <p className="mt-3 text-sm text-forge-200 leading-relaxed">{t('services.consultationBannerDesc')}</p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-            {services.map((service, index) => {
-              const enhancement = SERVICE_ENHANCEMENTS[service.title] || {
-                image: img('/images/services/service-metal-works.jpg'),
-                badge: service.category_name || 'Fabrication',
-                badgeAm: 'ማምረቻ',
-                icon: Wrench,
-                capabilities: [],
-                capabilitiesAm: []
-              };
-              const IconComponent = enhancement.icon;
-
-              const serviceSlug = getServiceSlug(service.slug || service.title);
-              const detailUrl = `/services/${serviceSlug}`;
-              const displayTitle = localize(service, 'title');
-              const displayDesc = localize(service, 'short_description') || localize(service, 'full_description');
-
-              const countNum = service.title === 'Metal Works'
-                ? (productCounts['METAL_WORKS'] || 15)
-                : service.title === 'Wood Works'
-                ? (productCounts['WOOD_WORKS'] || 50)
-                : (productCounts['HYBRID_METAL_WOOD'] || 25);
-              const countStr = `${countNum} ${language === 'am' ? 'ምርቶች ተዘጋጅተዋል' : 'Models Cataloged'}`;
-
-              return (
-                <Link 
-                  key={service.id || service.title}
-                  to={detailUrl}
-                  className="bg-white border border-lime-300 rounded-sm overflow-hidden flex flex-col justify-between transition-all duration-300 shadow-xs hover:shadow-lg hover:border-brand-red/40 group cursor-pointer text-left transform hover:-translate-y-1"
-                >
-                  <div>
-                    {/* Visual Photo Header */}
-                    <div className="relative h-60 w-full overflow-hidden bg-lime">
-                      <img 
-                        src={getServiceImageUrl(service)} 
-                        alt={displayTitle} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          const fallback = enhancement.image || getServiceImageUrl(service.title);
-                          if (target.src !== fallback) {
-                            target.src = fallback;
-                          }
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-black/20" />
-                      
-                      {/* Category Badge & Number */}
-                      <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-                        <span className="text-[11px] font-bold   bg-white/90 backdrop-blur-md text-forge px-3 py-1 rounded-md shadow-xs border border-lime-300">
-                          {language === 'am' ? enhancement.badgeAm : enhancement.badge}
-                        </span>
-                        <span className="text-xs font-medium text-white bg-brand-red px-2 py-0.5 rounded shadow-sm">
-                          0{index + 1}
-                        </span>
-                      </div>
-
-                      <div className="absolute bottom-4 left-4 flex items-center space-x-2.5">
-                        <div className="w-8 h-8 rounded-sm bg-brand-red text-white flex items-center justify-center shadow-md  transition-transform">
-                          <IconComponent className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold text-white   drop-shadow-sm">
-                          {displayTitle}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Content */}
-                    <div className="p-6 space-y-4">
-                      <div>
-                        <h3 className="text-xl font-medium text-forge  tracking-tight group-hover:text-brand-red transition-colors flex items-center justify-between">
-                          <span>{displayTitle}</span>
-                          <ArrowRight className="w-4 h-4 text-forge-500 group-hover:text-brand-red group-hover:translate-x-1 transition-all" />
-                        </h3>
-                        <p className="text-xs sm:text-sm text-forge-700 leading-relaxed mt-2">
-                          {displayDesc}
-                        </p>
-                      </div>
-
-                      {/* Available Products Count Badge */}
-                      <div className="pt-1">
-                        <div className="inline-flex items-center space-x-2 bg-lime border border-lime-300 px-3 py-1.5 rounded-sm">
-                          <span className="w-2 h-2 rounded-sm bg-brand-red animate-pulse" />
-                          <span className="text-xs font-bold text-forge  ">
-                            {countStr}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Capabilities Checklist Preview */}
-                      <div className="space-y-2 pt-3 border-t border-lime-300">
-                        <span className="text-[10px] font-bold text-forge-500   block">
-                          {t('services.offeringsBadge')}:
-                        </span>
-                        <ul className="space-y-1.5 text-xs text-forge-700">
-                          {(language === 'am' ? enhancement.capabilitiesAm : enhancement.capabilities).slice(0, 3).map((cap, i) => (
-                            <li key={i} className="flex items-start space-x-2">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-brand-red flex-shrink-0 mt-0.5" />
-                              <span className="line-clamp-1">{cap}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer CTA Button */}
-                  <div className="p-6 pt-0">
-                    <div className="w-full py-2.5 px-4 rounded-sm bg-forge group-hover:bg-brand-red text-white text-xs font-bold   transition-all duration-300 flex items-center justify-between shadow-xs">
-                      <span>{t('common.exploreArrow')}</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-
-        {/* 4. Bottom Consultation & Quote Banner (Warm Ivory / Beige) */}
-        <div className="p-8 sm:p-10 rounded-sm relative overflow-hidden bg-brushed-steel flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs text-left">
-          <div className="space-y-2 max-w-xl">
-            <h3 className="text-xl sm:text-2xl font-medium text-white ">
-              {t('services.consultationBannerTitle')}
-            </h3>
-            <p className="text-sm text-forge-200 leading-relaxed">
-              {t('services.consultationBannerDesc')}
-            </p>
-          </div>
-
-          <div className="flex-shrink-0 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <Link
-              to="/request-quote"
-              className="inline-flex items-center justify-center space-x-2 bg-brand-red hover:bg-brand-red-dark text-white font-bold py-3.5 px-6 rounded-sm text-xs   transition-all shadow-sm hover:shadow hover:scale-105 active:scale-95 w-full sm:w-auto"
-            >
-              <span>{t('common.requestQuote')}</span>
-              <ArrowRight className="w-4 h-4" />
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link to="/request-quote" className="inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-red-light text-white font-semibold px-8 py-4 rounded-sm transition-colors">
+              {t('common.requestQuote')} <ArrowRight className="w-4 h-4" />
             </Link>
-
-            <a
-              href="tel:+251926629999"
-              className="inline-flex items-center justify-center space-x-2 bg-white hover:bg-lime-50 text-forge font-semibold py-3.5 px-6 rounded-sm text-xs border border-lime-300 shadow-xs transition-colors w-full sm:w-auto"
-            >
-              <Phone className="w-3.5 h-3.5 text-brand-red" />
-              <span>+251 926 629 999</span>
+            <a href="tel:+251926629999" className="inline-flex items-center justify-center gap-2 border border-white/40 hover:bg-white/10 text-white font-semibold px-8 py-4 rounded-sm transition-colors">
+              <Phone className="w-4 h-4" /> +251 926 629 999
             </a>
           </div>
         </div>
-
-      </div>
+      </section>
     </div>
   );
 };
