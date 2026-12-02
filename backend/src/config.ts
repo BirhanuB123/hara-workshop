@@ -17,6 +17,7 @@ const schema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().default(''),
   TELEGRAM_GROUP_CHAT_ID: z.string().default(''),
   TELEGRAM_MANAGER_CHAT_ID: z.string().default(''),
+  TELEGRAM_ADMIN_IDS: z.string().default(''),
   THROTTLE_CONTACT_PER_HOUR: z.coerce.number().default(10),
   THROTTLE_QUOTE_PER_HOUR: z.coerce.number().default(10),
 });

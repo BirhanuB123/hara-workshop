@@ -11,6 +11,7 @@ import { mediaUrl } from '../lib/media.js';
 import { iso, money } from '../lib/serialize.js';
 import { escapeHtml, groupChatId, newLinkToken, sendTelegram } from '../lib/telegram.js';
 import { quoteLimiter } from '../middleware/limits.js';
+import { nextQuoteNumber } from '../services/numbering.js';
 
 export const quotationsRouter = Router();
 
@@ -49,13 +50,6 @@ function magicOk(ext: string, b: Buffer): boolean {
   return true;
 }
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
-
-async function nextQuoteNumber(): Promise<string> {
-  const year = new Date().getFullYear();
-  const last = await prisma.quote.findFirst({ where: { quote_number: { startsWith: `QT-${year}` } }, orderBy: { created_at: 'desc' } });
-  const seq = last ? (parseInt(last.quote_number.split('-').pop() ?? '', 10) || (await prisma.quote.count())) + 1 : 1;
-  return `QT-${year}-${String(seq).padStart(4, '0')}`;
-}
 
 function serializeQuote(qt: any, attachments: any[]) {
   return {
@@ -217,7 +211,8 @@ quotationsRouter.post('/quotations', quoteLimiter, (req, res, next) => {
       `<b>Project:</b> ${escapeHtml(project_title)}\n<b>Service:</b> ${escapeHtml(service_type)}\n` +
       (product_name ? `<b>Product:</b> ${escapeHtml(product_name)} ${product_code ? `(${escapeHtml(product_code)})` : ''}\n` : '') +
       `<b>Quantity:</b> ${quantity}\n` + (site_location ? `<b>Site:</b> ${escapeHtml(site_location)}\n` : '') +
-      `<b>Delivery:</b> ${delivery_required ? 'Yes' : 'No'}  <b>Installation:</b> ${installation_required ? 'Yes' : 'No'}\n\n<b>Details:</b>\n${escapeHtml(description.slice(0, 1500))}${files_line}`);
+      `<b>Delivery:</b> ${delivery_required ? 'Yes' : 'No'}  <b>Installation:</b> ${installation_required ? 'Yes' : 'No'}\n\n<b>Details:</b>\n${escapeHtml(description.slice(0, 1500))}${files_line}`,
+      { inline_keyboard: [[{ text: '📋 Open in bot', callback_data: `q:view:${quote.quote_number}` }]] });
     if (tg) { telegram_status = tg.ok ? 'sent' : 'failed'; telegram_details = { group: tg.ok ? 'delivered' : 'failed' }; }
 
     const link = newLinkToken();

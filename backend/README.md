@@ -15,6 +15,7 @@ Replacement for the Django backend. Same `/api` URLs and JSON shapes, so the Rea
 | Data copy Django → Neon (`npm run db:copy`) | Done, tested between two local databases |
 | Media copy to Cloudinary (`npm run media:upload`) | Written, not tested (needs your keys) |
 | Frontend images → Cloudinary + `site_images` table (`npm run images:migrate`, `GET /api/site-images/`) | Done; endpoint and loader tested, upload step needs your Cloudinary keys |
+| Telegram bot: customer tracking + staff commander (`src/bot`, webhook `POST /api/telegram/webhook`) | Done; 40 scripted checks pass (`npm test`), not yet tried against real Telegram |
 | JWT login, staff write endpoints, orders, production, inventory, messaging, notifications, reports, Telegram bot webhook | Not started |
 
 ## First run
@@ -79,3 +80,34 @@ Logos, background photos, category covers, service heroes and the 90 SKU-named p
 1. `npm run images:migrate -- ../frontend/public` uploads each file to Cloudinary (max 1600 px wide, automatic format and quality) and stores `original path -> Cloudinary URL` in `site_images`. Product photos named after a SKU are also added to that product's gallery when it has none.
 2. The frontend calls `GET /api/site-images/` once at start-up and swaps its built-in paths for those URLs (`src/utils/siteImages.ts`). The map is cached in the browser, so repeat visits do not wait for the API. A path with no row, or an unreachable API, falls back to the original file, so nothing breaks half-way.
 3. After checking a Vercel preview, delete `frontend/public/images` (keep the favicons and the two logos if you want an offline fallback) and redeploy.
+
+## Telegram bot (customer tracking + staff commander)
+
+One bot serves two audiences. **Customers** link their website request with the button/link shown after submitting, then use `/myorders` and `/status`, and get a message in English + Amharic on every change. They answer a price offer with **Accept / Decline** buttons. **Staff** (an allow-list) run the workshop from chat.
+
+### Set it up
+1. In Telegram, talk to **@BotFather** → `/newbot` → copy the token.
+2. Set these variables (`.env` locally, Railway → Variables in production):
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without @), `TELEGRAM_WEBHOOK_SECRET` (a long random string),
+   `TELEGRAM_GROUP_CHAT_ID` (the management group; add the bot to it, then send `/whoami` there to read the id),
+   `TELEGRAM_ADMIN_IDS` (your own Telegram id, from `/whoami`; comma-separate several).
+3. `npm run db:push` (creates the `bot_staff` table).
+4. Try it on your computer without a public URL: `npm run bot:dev` (long polling), then message the bot.
+5. In production: deploy, then `npm run bot:setup -- https://<your-railway-domain>` (registers the webhook with the secret and the command menus). Re-run it if the URL changes or you add staff.
+
+### Commands
+| Who | Command | What it does |
+|---|---|---|
+| Anyone | `/start`, `/myorders`, `/status QT-…`, `/help`, `/whoami` | Link a request, list own requests, check status, show own Telegram id |
+| Staff | `/quotes`, `/quote 3`, `/orders`, `/order HW-…`, `/find text`, `/today`, `/product SKU` | Look things up; order **➡ next step** button updates the order, the production job and tells the customer |
+| Admin | `/price QT-… 28000`, `/convert`, `/reject`, `/product SKU price|stock|hide|show`, photo + SKU caption, `/staff add|remove` | Price a quote (customer gets Accept/Decline), turn it into an order, edit products, manage the team |
+
+Every new website quote also appears in the management group with an **Open in bot** button. Staff actions are written to `audit_log`.
+
+### Security
+* The webhook rejects any call without `X-Telegram-Bot-Api-Secret-Token` (401). In production it refuses to run without `TELEGRAM_WEBHOOK_SECRET`.
+* Staff access is checked on every command **and** every button press; strangers see only their own Telegram id. Admins from `TELEGRAM_ADMIN_IDS` cannot be removed from chat.
+* Money and delete actions (convert, reject, cancel) ask for confirmation first.
+
+### Tests
+`DATABASE_URL=<scratch db> npm run db:seed && npm test` plays full conversations (stranger, customer, manager, staff) against a recorder instead of Telegram. Use a scratch database: the tests edit quotes and orders.
