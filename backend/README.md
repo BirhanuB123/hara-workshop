@@ -16,6 +16,7 @@ Replacement for the Django backend. Same `/api` URLs and JSON shapes, so the Rea
 | Media copy to Cloudinary (`npm run media:upload`) | Written, not tested (needs your keys) |
 | Frontend images → Cloudinary + `site_images` table (`npm run images:migrate`, `GET /api/site-images/`) | Done; endpoint and loader tested, upload step needs your Cloudinary keys |
 | Telegram bot: customer tracking + staff commander (`src/bot`, webhook `POST /api/telegram/webhook`) | Done; 40 scripted checks pass (`npm test`), not yet tried against real Telegram |
+| Web admin API + login (`/api/auth/*`, `/api/admin/*`): dashboard, quotes, orders | Done; 40+ checks pass (`npm test`) and the screens were driven in a real browser |
 | JWT login, staff write endpoints, orders, production, inventory, messaging, notifications, reports, Telegram bot webhook | Not started |
 
 ## First run
@@ -65,7 +66,7 @@ The repo includes a `Dockerfile` and `railway.json` (health check on `/health`, 
 | `PUBLIC_API_URL` | your Railway public URL, no trailing slash |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | from Cloudinary |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_GROUP_CHAT_ID`, `TELEGRAM_MANAGER_CHAT_ID` | from your bot |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | long random strings (needed once login is added) |
+| `JWT_ACCESS_SECRET` | random string, **32+ characters** (the server refuses to start in production without it) |
 
    Railway sets `PORT` itself; do not add it.
 5. **Settings → Networking → Generate Domain**, then copy it into `PUBLIC_API_URL` and redeploy.
@@ -111,3 +112,26 @@ Every new website quote also appears in the management group with an **Open in b
 
 ### Tests
 `DATABASE_URL=<scratch db> npm run db:seed && npm test` plays full conversations (stranger, customer, manager, staff) against a recorder instead of Telegram. Use a scratch database: the tests edit quotes and orders.
+
+## Web admin (`/admin`)
+
+Sign in at `https://<your-site>/admin`. Stage 1 covers the **dashboard, quotes and orders**: send a price, accept a quote into an order, move an order through production, record payments, keep internal notes. Customers on Telegram are notified automatically, and every action is written to `audit_log` with the admin's e-mail.
+
+### First admin
+```bash
+DATABASE_URL=<neon url> npm run admin:create -- you@example.com "Your Name"          # prints a password once
+DATABASE_URL=<neon url> npm run admin:create -- samuel@example.com "Samuel" 'LongPass123'
+npm run admin:create -- you@example.com "Your Name" --reset                          # new password for an existing account
+```
+Accounts copied from Django with role `ADMIN` can already sign in with their **old password** (the hash format is compatible). If one cannot, run the command above for that e-mail: it promotes the account to an active ADMIN.
+
+### How sign-in is protected
+* Passwords are PBKDF2-SHA256 (same format as Django). Wrong e-mail and wrong password give the same message and the same response time.
+* After 8 failed attempts from one address for one e-mail, sign-in is blocked for 15 minutes. Successful sign-ins do not count.
+* A sign-in returns a 15-minute access token and a 7-day refresh token. The refresh token is **single-use**: each refresh issues a new one, and presenting an old one revokes all sessions of that user (it means a copy leaked).
+* Every request re-checks that the account is still an active ADMIN, so demoting or deactivating someone cuts them off immediately.
+* Changing a password signs out every device. Sign out revokes the session on the server.
+* The admin code is a separate download, loaded only at `/admin`, and the pages are marked `noindex`.
+
+### Known trade-off
+The site (Vercel) and the API (Railway) are on different domains, so the refresh token is kept in the browser's local storage instead of an HTTP-only cookie (cross-site cookies are blocked by Safari and Brave). If you later put both under one domain (for example `hara.com` and `api.hara.com`), switching to an HTTP-only cookie is the stronger option and I can do it.

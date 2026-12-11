@@ -24,3 +24,10 @@ const schema = z.object({
 
 export const env = schema.parse(process.env);
 export const corsOrigins = env.CORS_ORIGINS.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+
+/** Called at start-up: refuse to run in production with the development token secret. */
+export function assertProductionSecrets() {
+  if (env.NODE_ENV === 'production' && (env.JWT_ACCESS_SECRET === 'dev-access-secret' || env.JWT_ACCESS_SECRET.length < 32)) {
+    throw new Error('JWT_ACCESS_SECRET must be set to a random string of at least 32 characters in production.');
+  }
+}
