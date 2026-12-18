@@ -1,4 +1,19 @@
+/**
+ * Fixture data for a FRESH scratch database (see the Tests section of README.md).
+ * It only ever inserts, so on a populated database it duplicates categories, services and
+ * the workshop settings row instead of failing cleanly. Refuse that case outright.
+ */
 import { prisma } from '../src/db.js';
+
+const existing = await prisma.product.count();
+if (existing > 0 && !process.argv.includes('--force')) {
+  console.error(`\n  Refusing to seed: this database already holds ${existing} products.`);
+  console.error('  db:seed is for an empty scratch branch; on real data it creates duplicates.');
+  console.error('  Pass --force only if you are certain.\n');
+  await prisma.$disconnect();
+  process.exit(1);
+}
+
 const cat = await prisma.category.create({ data: { name: 'Gates', slug: 'gates', name_am: 'በሮች' } });
 const sc = await prisma.serviceCategory.create({ data: { name: 'Fabrication', slug: 'fabrication' } });
 const svc = await prisma.service.create({ data: { category: { connect: { id: sc.id } }, title: 'Metal Works', slug: 'metal-works', short_description: 'Welding', full_description: 'Full', starting_price: 1000, price_unit: 'per m2', turnaround_time: '2 weeks', image: 'services/metal.jpg' } });

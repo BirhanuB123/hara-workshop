@@ -255,7 +255,7 @@ export const RequestQuotePage: React.FC = () => {
     e.target.value = '';
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files) {
@@ -426,39 +426,40 @@ export const RequestQuotePage: React.FC = () => {
     }
   };
 
+  // English copy doubles as the lookup key; QUOTE_AM holds the Amharic.
+  const L = (key: string): string => {
+    const full = key in QUOTE_AM ? key : Object.keys(QUOTE_AM).find((k) => k.startsWith(key));
+    if (!full) return key;
+    return language === 'am' ? QUOTE_AM[full] : full;
+  };
+
   // =========================================================================
   // SUBMISSION SUCCESS CONFIRMATION SCREEN
   // =========================================================================
   if (submittedResult) {
     return (
-      <div className="min-h-screen bg-lime text-forge py-16 px-4 sm:px-6 lg:px-8 text-left">
-        <div className="max-w-3xl mx-auto space-y-8">
-          <div className="w-20 h-20 rounded-sm bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-sm">
-            <CheckCircle2 className="w-12 h-12" />
-          </div>
-
-          <div className="text-center space-y-2">
-            <span className="text-xs font-bold text-timber   bg-emerald-100/80 px-3 py-1 rounded-sm border border-emerald-200">
-              {language === 'am' ? 'ጥያቄው ደርሷል' : 'Quotation Received'}
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-medium text-forge  tracking-tight">
-              {language === 'am' ? 'ጥያቄዎ በስርዓቱ ተመዝግቧል' : 'Quotation Received & Recorded'}
-            </h1>
-            <p className="text-xs sm:text-sm text-forge-700 max-w-xl mx-auto leading-relaxed">
-              {language === 'am'
-                ? 'HARA WORKSHOPን ስለመረጡ እናመሰግናለን። የፕሮጀክት ጥያቄዎ በተሳካ ሁኔታ በሲስተማችን ተመዝግቧል።'
-                : 'Thank you for choosing HARA WORKSHOP. Your project quotation request has been successfully recorded in our workshop ledger.'}
+      <div className="min-h-screen bg-lime text-forge text-left">
+        <header className="bg-brushed-steel text-white">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+            <p className="inline-flex items-center gap-2 text-sm font-semibold text-forge-200">
+              <CheckCircle2 className="w-5 h-5" aria-hidden /> {L('Quotation Received')}
+            </p>
+            <h1 className="mt-3 text-3xl sm:text-4xl font-medium">{L('Quotation Received & Recorded')}</h1>
+            <p className="mt-4 text-sm sm:text-base text-forge-200 leading-relaxed">
+              {L('Thank you for choosing HARA WORKSHOP.')}
             </p>
           </div>
+        </header>
 
-          {/* Structured Order Summary Card */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-8 space-y-5 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-lime-300 gap-2">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+          {/* Reference and delivery state */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-lime-400">
               <div>
-                <span className="text-[11px] font-semibold text-forge-500  block">
-                  {language === 'am' ? 'የመከታተያ ቁጥር' : 'Tracking Reference'}
+                <span className="block text-sm text-forge-500">
+                  {L('Tracking Reference')}
                 </span>
-                <span className="text-lg font-medium text-brand-red font-mono">
+                <span className="text-2xl font-medium tabular-nums">
                   {submittedResult.quote_number}
                 </span>
               </div>
@@ -470,155 +471,108 @@ export const RequestQuotePage: React.FC = () => {
                   (d) => d?.status === 'sent' || d?.status === 'already_sent'
                 ).length;
 
+                /*
+                 * Delivered states read as a quiet line; only the states that
+                 * need a human to follow up keep the amber warning treatment.
+                 */
+                const line = (icon: React.ReactNode, text: string, warn = false) => (
+                  <p className={`inline-flex items-start gap-2 text-sm self-start ${warn ? 'text-amber-900' : 'text-forge-700'}`}>
+                    {icon}
+                    <span>{text}</span>
+                  </p>
+                );
+                const check = <Check className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />;
+                const clock = <Clock className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />;
+
                 if (telStatus === 'sent' || (destEntries.length > 0 && deliveredCount === destEntries.length)) {
-                  return (
-                    <div className="text-xs font-semibold text-timber bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 self-start">
-                      <Check className="w-4 h-4 text-emerald-600" />
-                      <span>{language === 'am' ? 'ለማኔጅመንት እና ለማናጀር ሳሙኤል ተልኳል' : 'Dispatched to Management & Manager Samuel'}</span>
-                    </div>
-                  );
+                  return line(check, L('Dispatched to Management & Manager Samuel'));
                 } else if (telStatus === 'partial' || deliveredCount > 0) {
-                  return (
-                    <div className="text-xs font-semibold text-forge-700 bg-lime border border-lime-300 px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 self-start">
-                      <Check className="w-4 h-4 text-forge-500" />
-                      <span>{language === 'am' ? 'ለማኔጅመንት ግሩፕ ተልኳል (የቀጥታ ማሳወቂያ በመጠባበቅ ላይ)' : 'Dispatched to Management Group (Direct chat pending)'}</span>
-                    </div>
-                  );
+                  return line(check, L('Dispatched to Management Group (Direct chat pending)'));
                 } else if (telStatus === 'simulated') {
-                  return (
-                    <div className="text-xs font-semibold text-forge-700 bg-lime border border-lime-300 px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 self-start">
-                      <Clock className="w-4 h-4 text-forge-500" />
-                      <span>{language === 'am' ? 'በሲስተም ተመዝግቧል (የሙከራ ሁነታ)' : 'Logged in Ledger (Simulation Mode)'}</span>
-                    </div>
-                  );
+                  return line(clock, L('Logged in Ledger (Simulation Mode)'));
                 } else if (telStatus === 'failed') {
-                  return (
-                    <div className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 self-start">
-                      <Clock className="w-4 h-4 text-amber-600" />
-                      <span>{language === 'am' ? 'በሲስተም ተመዝግቧል (የቴሌግራም ማሳወቂያ አልደረሰም — ማናጀሩ ይመለከተዋል)' : 'Logged in Ledger (Telegram delivery failed — staff will review)'}</span>
-                    </div>
-                  );
+                  return line(clock, L('Logged in Ledger (Telegram delivery failed'), true);
                 } else {
-                  return (
-                    <div className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 self-start">
-                      <Clock className="w-4 h-4 text-amber-600" />
-                      <span>{language === 'am' ? 'በሲስተም ተመዝግቧል (የቴሌግራም መላክ በመጠባበቅ ላይ)' : 'Logged in Ledger (Telegram Delivery Pending)'}</span>
-                    </div>
-                  );
+                  return line(clock, L('Logged in Ledger (Telegram Delivery Pending)'), true);
                 }
               })()}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-              <div>
-                <span className="text-forge-500  font-semibold text-xs">{language === 'am' ? 'የፕሮጀክት ርዕስ' : 'Project Title'}:</span>
-                <p className="text-forge font-bold mt-0.5">{submittedResult.project_title || projectTitle}</p>
-              </div>
-              <div>
-                <span className="text-forge-500  font-semibold text-xs">{language === 'am' ? 'የአገልግሎት ዘርፍ' : 'Service Category'}:</span>
-                <p className="text-forge font-semibold mt-0.5">
-                  {submittedResult.service_category || (selectedProduct ? (selectedProduct.service_category_display || selectedProduct.service || selectedProduct.category_name) : serviceCategory)}
-                </p>
-              </div>
-              <div>
-                <span className="text-forge-500  font-semibold text-xs">{language === 'am' ? 'የተመረጠ ምርት' : 'Selected Product'}:</span>
-                <p className="text-forge font-semibold mt-0.5">
-                  {submittedResult.product_name || (selectedProduct ? (language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name) : (language === 'am' ? 'ብጁ የዕደ-ጥበብ ማዘዣ' : 'Custom Bespoke Fabrication'))}
-                </p>
-              </div>
-              {submittedResult.product_code && (
-                <div>
-                  <span className="text-forge-500  font-semibold text-xs">{language === 'am' ? 'የምርት ኮድ' : 'Product Code'}:</span>
-                  <p className="text-brand-red font-mono font-bold mt-0.5">{submittedResult.product_code}</p>
+            <dl className="mt-6 divide-y divide-lime-300 text-sm">
+              {([
+                [L('Project Title'), submittedResult.project_title || projectTitle],
+                [L('Service Category'), submittedResult.service_category || (selectedProduct ? (selectedProduct.service_category_display || selectedProduct.service || selectedProduct.category_name) : serviceCategory)],
+                [L('Selected Product'), submittedResult.product_name || (selectedProduct ? (language === 'am' && selectedProduct.name_am ? selectedProduct.name_am : selectedProduct.name) : L('Custom Bespoke Fabrication'))],
+                ...(submittedResult.product_code ? [[L('Product Code'), submittedResult.product_code]] : []),
+                [L('Quantity'), String(submittedResult.quantity || quantity || 1)],
+              ] as [string, string][]).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-6 py-3">
+                  <dt className="text-forge-500">{k}</dt>
+                  <dd className="font-medium text-right">{v}</dd>
                 </div>
-              )}
-              <div>
-                <span className="text-forge-500  font-semibold text-xs">{language === 'am' ? 'ብዛት' : 'Quantity'}:</span>
-                <p className="text-forge font-bold mt-0.5">{submittedResult.quantity || quantity || 1}</p>
-              </div>
-              <div>
-                <span className="text-forge-500  font-semibold text-xs">
+              ))}
+
+              <div className="flex justify-between gap-6 py-3">
+                <dt className="text-forge-500">
                   {submittedResult.has_predefined_price && Number(submittedResult.estimated_baseline) > 0
-                    ? (language === 'am' ? 'ግምታዊ ዋጋ' : 'Approximate Baseline')
-                    : (language === 'am' ? 'የዋጋ ሁኔታ' : 'Pricing Status')}
-                  :
-                </span>
-                {submittedResult.has_predefined_price && Number(submittedResult.estimated_baseline) > 0 ? (
-                  <p className="text-forge font-mono font-bold mt-0.5">
-                    {Number(submittedResult.estimated_baseline).toLocaleString()} {language === 'am' ? 'ብር' : 'ETB'}
-                  </p>
-                ) : (
-                  <p className="text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-sm text-xs font-semibold mt-1 inline-block">
-                    {language === 'am' ? 'ዋጋው ጥያቄዎ ከተገመገመ በኋላ የሚቀርብ ይሆናል።' : 'Price will be provided after reviewing your request.'}
-                  </p>
-                )}
+                    ? L('Approximate Baseline')
+                    : L('Pricing Status')}
+                </dt>
+                <dd className="font-medium text-right">
+                  {submittedResult.has_predefined_price && Number(submittedResult.estimated_baseline) > 0
+                    ? <span className="text-lg font-semibold tabular-nums">ETB {Number(submittedResult.estimated_baseline).toLocaleString('en-US')}</span>
+                    : <span className="text-forge-700">{L('Price will be provided after reviewing your request.')}</span>}
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            <div className="pt-4 border-t border-lime-300 text-xs text-forge-700 leading-relaxed bg-lime-50 p-4 rounded-sm">
-              <p>
-                {language === 'am'
-                  ? 'የእጅ ጥበብ ባለሙያዎቻችን የተላኩትን ዝርዝሮች ገምግመው የመጨረሻውን የዋጋ እና የማምረቻ ጊዜ በስልክ ወይም በቴሌግራም ያሳውቁዎታል።'
-                  : 'Our master craftsmen will review your specifications, reference drawings, and selected item before confirming your final quotation and fabrication timeline.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Telegram Order Updates Card */}
-          <div className="bg-white border border-lime-300 rounded-sm p-6 sm:p-7 space-y-4 shadow-sm text-left">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-sm bg-[#229ED9] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Send className="w-5 h-5 -rotate-12 translate-x-0.5" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-base sm:text-lg font-medium text-forge tracking-tight">
-                  {language === 'am' ? 'የትዕዛዝ መረጃዎችን በቴሌግራም ይከታተሉ' : 'Get Order Updates on Telegram'}
-                </h3>
-                <p className="text-xs sm:text-sm text-forge-700 leading-relaxed">
-                  {language === 'am'
-                    ? `የእኛን ይፋዊ ቴሌግራም ቦት (@${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}) በማገናኘት ትዕዛዝዎ ሲገመገም፣ ማምረት ሲጀመር እና ዝግጁ ሲሆን ፈጣን ማሳወቂያዎችን በቀጥታ ያግኙ።`
-                    : `Connect our official Telegram bot (@${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}) to receive instant confirmation and real-time status updates as your order progresses through fabrication.`}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <a
-                href={submittedResult.telegram_deep_link || `https://t.me/${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2.5 bg-[#229ED9] hover:bg-[#1b88bd] text-white font-bold py-3.5 px-6 rounded-sm text-xs sm:text-sm   transition-all shadow-md hover:shadow-lg active:scale-95"
-              >
-                <Send className="w-4 h-4" />
-                <span>{language === 'am' ? 'የትዕዛዝ መረጃዎችን በቴሌግራም ይከታተሉ' : 'Get Order Updates on Telegram'}</span>
-              </a>
-            </div>
-
-            <p className="text-[11px] sm:text-xs text-forge-500 italic pt-1 border-t border-lime-300/60">
-              {language === 'am'
-                ? 'ማሳሰቢያ፦ የቴሌግራም ማሳወቂያ አማራጭ ነው። ትዕዛዝዎ በስርዓቱ ውስጥ ሙሉ በሙሉ ተመዝግቧል፣ ማስተናገድም ጀምረናል።'
-                : 'Note: Telegram notifications are completely optional. Your order has already been successfully received and will be processed regardless.'}
+            <p className="mt-6 text-sm text-forge-700 leading-relaxed">
+              {L('Our master craftsmen will review your specifications')}
             </p>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+          {/* Optional Telegram updates */}
+          <div className="border-t border-lime-400 pt-8">
+            <h2 className="text-xl sm:text-2xl font-medium">{L('Get Order Updates on Telegram')}</h2>
+            <p className="mt-3 text-sm text-forge-700 leading-relaxed">
+              {language === 'am'
+                ? `የእኛን ይፋዊ ቴሌግራም ቦት (@${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}) በማገናኘት ትዕዛዝዎ ሲገመገም፣ ማምረት ሲጀመር እና ዝግጁ ሲሆን ፈጣን ማሳወቂያዎችን በቀጥታ ያግኙ።`
+                : `Connect our official Telegram bot (@${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}) to receive instant confirmation and real-time status updates as your order progresses through fabrication.`}
+            </p>
+
+            <a
+              href={submittedResult.telegram_deep_link || `https://t.me/${submittedResult.telegram_bot_username || 'HaraWorkshopOrdersBot'}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-7 h-14 rounded-sm transition-colors"
+            >
+              <Send className="w-4 h-4" aria-hidden />
+              <span>{L('Get Order Updates on Telegram')}</span>
+            </a>
+
+            <p className="mt-4 text-sm text-forge-500 leading-relaxed">
+              {L('Note: Telegram notifications are completely optional.')}
+            </p>
+          </div>
+
+          {/* Secondary ways on */}
+          <div className="border-t border-lime-400 pt-8 flex flex-col sm:flex-row gap-3">
             <a
               href="https://t.me/Manager_Samuel_A"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center space-x-2 bg-lime hover:bg-lime-300 text-forge font-bold py-3.5 px-6 rounded-sm text-xs   transition-all border border-lime-300 w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 border border-forge-400 hover:border-forge text-forge font-semibold px-6 h-12 rounded-sm transition-colors"
             >
-              <Send className="w-4 h-4 text-[#229ED9]" />
-              <span>{language === 'am' ? 'ማናጀር ሳሙኤልን ያነጋግሩ (@Manager_Samuel_A)' : 'Contact Manager Samuel (@Manager_Samuel_A)'}</span>
+              <Send className="w-4 h-4" aria-hidden />
+              <span>{L('Contact Manager Samuel (@Manager_Samuel_A)')}</span>
             </a>
 
             <Link
               to="/products"
-              className="inline-flex items-center justify-center space-x-2 bg-forge hover:bg-black text-white font-semibold py-3.5 px-6 rounded-sm text-xs transition-colors w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 border border-forge-400 hover:border-forge text-forge font-semibold px-6 h-12 rounded-sm transition-colors"
             >
-              <span>{language === 'am' ? 'ተጨማሪ ምርቶችን ይመልከቱ' : 'Browse More Products'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{L('Browse More Products')}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden />
             </Link>
           </div>
         </div>
@@ -629,11 +583,6 @@ export const RequestQuotePage: React.FC = () => {
   // =========================================================================
   // MAIN PUBLIC ORDER FORM
   // =========================================================================
-  const L = (key: string): string => {
-    const full = key in QUOTE_AM ? key : Object.keys(QUOTE_AM).find((k) => k.startsWith(key));
-    if (!full) return key;
-    return language === 'am' ? QUOTE_AM[full] : full;
-  };
   const STEPS = [L('What do you need?'), L('Size & delivery'), L('Your details')];
   const SERVICE_OPTIONS = [
     { value: 'Metal Works (Fabrication & Welding)', mat: MATERIALS[0] },
@@ -650,10 +599,10 @@ export const RequestQuotePage: React.FC = () => {
 
   return (
     <div className="bg-lime min-h-screen">
-      <header className="bg-brushed-steel text-white border-b-4 border-brand-red">
+      <header className="bg-brushed-steel text-white">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <h1 className="text-3xl sm:text-5xl font-medium">{L('Bespoke Order Request')}</h1>
-          <p className="mt-3 text-sm sm:text-base text-forge-200 hidden sm:block">{L('Specify your metal, wood')}</p>
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-forge-200 hidden sm:block">{L('Specify your metal, wood')}</p>
         </div>
       </header>
 
@@ -699,7 +648,8 @@ export const RequestQuotePage: React.FC = () => {
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {SERVICE_OPTIONS.map((o) => (
                   <button key={o.value} type="button" onClick={() => setServiceCategory(o.value)}
-                    className={`px-2 py-4 sm:py-5 text-sm sm:text-base font-semibold rounded-sm border text-center transition-colors ${serviceCategory === o.value ? 'bg-forge text-white border-forge' : 'bg-white text-forge-700 border-lime-300 hover:border-forge'}`}>
+                    aria-pressed={serviceCategory === o.value}
+                    className={`px-2 py-4 sm:py-5 min-h-[3.5rem] text-sm sm:text-base font-semibold rounded-sm border text-center transition-colors ${serviceCategory === o.value ? 'bg-forge text-white border-forge' : 'bg-white text-forge-700 border-lime-400 hover:border-forge'}`}>
                     {language === 'am' ? o.mat.am : o.mat.en}
                   </button>
                 ))}
@@ -747,18 +697,20 @@ export const RequestQuotePage: React.FC = () => {
           <div className="space-y-6">
             <div>
               <span className={label}>{L('Add reference files (optional)')}</span>
-              <div
+              {/* A real button, so it is reachable and operable from the keyboard. */}
+              <input id="file-upload-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.dxf,.dwg,.webp" onChange={handleFileInput} className="sr-only" />
+              <button
+                type="button"
                 onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
                 onClick={() => document.getElementById('file-upload-input')?.click()}
-                className={`border-2 border-dashed rounded-sm p-8 text-center cursor-pointer transition-colors ${isDragging ? 'border-brand-red bg-white' : 'border-lime-300 bg-lime-50 hover:border-forge-400'}`}
+                className={`w-full border-2 border-dashed rounded-sm p-8 text-center transition-colors ${isDragging ? 'border-forge bg-white' : 'border-lime-400 bg-lime-50 hover:border-forge-400'}`}
               >
-                <input id="file-upload-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.dxf,.dwg,.webp" onChange={handleFileInput} className="hidden" />
-                <Upload className="w-8 h-8 text-forge-500 mx-auto mb-2" />
-                <p className="text-sm font-semibold">{L('Click to browse or drag and drop files here')}</p>
-                <p className="text-xs text-forge-500 mt-1">{L('PDF, DXF, DWG, PNG, JPG, WEBP')}</p>
-              </div>
+                <Upload className="w-8 h-8 text-forge-500 mx-auto mb-2" aria-hidden />
+                <span className="block text-sm font-semibold">{L('Click to browse or drag and drop files here')}</span>
+                <span className="block text-xs text-forge-500 mt-1">{L('PDF, DXF, DWG, PNG, JPG, WEBP')}</span>
+              </button>
               {fileError && (
                 <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-sm text-sm text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" /> <span>{fileError}</span>
@@ -784,12 +736,12 @@ export const RequestQuotePage: React.FC = () => {
               <button type="button" className={toggle(deliveryRequired)} onClick={() => setDeliveryRequired(!deliveryRequired)} aria-pressed={deliveryRequired}>
                 <Truck className="w-5 h-5 mt-0.5 flex-shrink-0" />
                 <span className="flex-1"><span className="block font-semibold">{L('Add Transport & Delivery')}</span><span className="block text-sm text-forge-700">{L('Secure vehicle transport')}</span></span>
-                {deliveryRequired && <Check className="w-5 h-5 text-brand-red flex-shrink-0" />}
+                {deliveryRequired && <Check className="w-5 h-5 text-forge flex-shrink-0" aria-hidden />}
               </button>
               <button type="button" className={toggle(installationRequired)} onClick={() => setInstallationRequired(!installationRequired)} aria-pressed={installationRequired}>
                 <Wrench className="w-5 h-5 mt-0.5 flex-shrink-0" />
                 <span className="flex-1"><span className="block font-semibold">{L('Add On-Site Structural')}</span><span className="block text-sm text-forge-700">{L('Structural welding, bolting')}</span></span>
-                {installationRequired && <Check className="w-5 h-5 text-brand-red flex-shrink-0" />}
+                {installationRequired && <Check className="w-5 h-5 text-forge flex-shrink-0" aria-hidden />}
               </button>
             </div>
 
@@ -899,22 +851,29 @@ export const RequestQuotePage: React.FC = () => {
         <div className="mt-10 flex items-center justify-between gap-4">
           {step > 1 ? (
             <button type="button" onClick={() => { setStep(step - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className="px-6 py-3 text-sm font-semibold border border-forge-400 rounded-sm hover:border-forge transition-colors">{L('Back')}</button>
+              className="inline-flex items-center px-6 h-12 text-sm font-semibold border border-forge-400 rounded-sm hover:border-forge transition-colors">{L('Back')}</button>
           ) : <span />}
           {step < 3 ? (
-            <button type="submit" className="px-8 py-3.5 text-sm font-semibold bg-forge text-white rounded-sm hover:bg-forge-800 transition-colors inline-flex items-center gap-2">
-              {L('Next')} <ArrowRight className="w-4 h-4" />
+            <button type="submit" className="inline-flex items-center gap-2 px-8 h-14 text-sm font-semibold bg-forge text-white rounded-sm hover:bg-forge-800 transition-colors">
+              {L('Next')} <ArrowRight className="w-4 h-4" aria-hidden />
             </button>
           ) : (
-            <button type="submit" disabled={submitting} className="px-8 py-3.5 text-sm font-semibold bg-brand-red text-white rounded-sm hover:bg-brand-red-dark disabled:bg-forge-200 transition-colors inline-flex items-center gap-2">
-              {submitting ? L('Submitting to Workshop...') : L('Submit Order Request')} {!submitting && <Send className="w-4 h-4" />}
+            <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 px-8 h-14 text-sm font-semibold bg-brand-red text-white rounded-sm hover:bg-brand-red-dark disabled:bg-forge-400 transition-colors">
+              {submitting ? L('Submitting to Workshop...') : L('Submit Order Request')} {!submitting && <Send className="w-4 h-4" aria-hidden />}
             </button>
           )}
         </div>
 
         <p className="mt-8 text-center text-sm text-forge-700">
           {L('Or message us on Telegram')}:{' '}
-          <a href="https://t.me/Manager_Samuel_A" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-red hover:text-brand-red-dark">@Manager_Samuel_A</a>
+          <a
+            href="https://t.me/Manager_Samuel_A"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center h-11 px-1 font-semibold text-forge underline underline-offset-4 hover:text-brand-red transition-colors"
+          >
+            @Manager_Samuel_A
+          </a>
         </p>
       </form>
     </div>

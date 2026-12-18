@@ -1,5 +1,4 @@
 import React from 'react';
-import { Globe } from 'lucide-react';
 import { useLanguageStore } from '../../store/languageStore';
 
 interface LanguageSwitcherProps {
@@ -8,93 +7,45 @@ interface LanguageSwitcherProps {
   className?: string;
 }
 
+/**
+ * Two real buttons rather than a dropdown — there are only two languages, and a
+ * visible pair is one tap instead of two. The current language is marked with
+ * aria-current so it is announced, not just coloured.
+ */
 export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
-  variant = 'inline',
   theme = 'light',
   className = '',
 }) => {
   const { language, setLanguage } = useLanguageStore();
   const isDark = theme === 'dark';
 
-  if (variant === 'pill') {
-    return (
-      <div
-        className={`inline-flex items-center p-0.5 rounded-lg border ${
-          isDark ? 'bg-metal-900 border-metal-800' : 'bg-white border-stone-200 shadow-xs'
-        } ${className}`}
-      >
-        <button
-          type="button"
-          onClick={() => setLanguage('en')}
-          className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
-            language === 'en'
-              ? 'bg-brand-red text-white shadow-sm'
-              : isDark
-              ? 'text-gray-400 hover:text-white'
-              : 'text-stone-600 hover:text-stone-950'
-          }`}
-          aria-label="Switch to English"
-        >
-          English
-        </button>
-        <button
-          type="button"
-          onClick={() => setLanguage('am')}
-          className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all font-amharic ${
-            language === 'am'
-              ? 'bg-brand-red text-white shadow-sm'
-              : isDark
-              ? 'text-gray-400 hover:text-white'
-              : 'text-stone-600 hover:text-stone-950'
-          }`}
-          aria-label="ወደ አማርኛ ቀይር"
-        >
-          አማርኛ
-        </button>
-      </div>
-    );
-  }
+  const base = 'inline-flex items-center h-11 px-2 text-sm font-semibold transition-colors';
+  const on = isDark ? 'text-white' : 'text-forge';
+  const off = isDark ? 'text-forge-400 hover:text-white' : 'text-forge-500 hover:text-forge';
 
   return (
-    <div className={`inline-flex items-center space-x-2 text-xs font-semibold ${className}`}>
-      <Globe className={`w-3.5 h-3.5 ${isDark ? 'text-metal-400' : 'text-stone-500'}`} />
-      <div
-        className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border ${
-          isDark
-            ? 'bg-metal-900/90 border-metal-800'
-            : 'bg-white border-stone-200 shadow-xs'
-        }`}
+    <div className={`inline-flex items-center ${className}`}>
+      <button
+        type="button"
+        onClick={() => setLanguage('en')}
+        className={`${base} ${language === 'en' ? on : off}`}
+        aria-current={language === 'en' ? 'true' : undefined}
+        aria-label="Switch to English"
       >
-        <button
-          type="button"
-          onClick={() => setLanguage('en')}
-          className={`transition-colors font-bold ${
-            language === 'en'
-              ? 'text-brand-red'
-              : isDark
-              ? 'text-gray-400 hover:text-white'
-              : 'text-stone-600 hover:text-stone-950'
-          }`}
-          aria-pressed={language === 'en'}
-        >
-          English
-        </button>
-        <span className={isDark ? 'text-metal-600 font-normal' : 'text-stone-300 font-normal'}>|</span>
-        <button
-          type="button"
-          onClick={() => setLanguage('am')}
-          className={`transition-colors font-bold font-amharic ${
-            language === 'am'
-              ? 'text-brand-red'
-              : isDark
-              ? 'text-gray-400 hover:text-white'
-              : 'text-stone-600 hover:text-stone-950'
-          }`}
-          aria-pressed={language === 'am'}
-        >
-          አማርኛ
-        </button>
-      </div>
+        English
+      </button>
+      <span aria-hidden className={isDark ? 'text-forge-600' : 'text-lime-400'}>
+        /
+      </span>
+      <button
+        type="button"
+        onClick={() => setLanguage('am')}
+        className={`${base} font-amharic ${language === 'am' ? on : off}`}
+        aria-current={language === 'am' ? 'true' : undefined}
+        aria-label="ወደ አማርኛ ቀይር"
+      >
+        አማርኛ
+      </button>
     </div>
   );
 };

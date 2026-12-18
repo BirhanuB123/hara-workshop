@@ -1,82 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, Layers, Hammer, ArrowRight, Phone } from 'lucide-react';
+import { ArrowRight, Phone } from 'lucide-react';
 import { servicesApi, productsApi, extractResults } from '../../services/api';
 import { Service, Product } from '../../types';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useLanguageStore } from '../../store/languageStore';
 import { getServiceImageUrl } from '../../utils/productUtils';
 import { img } from '../../utils/siteImages';
 
-// Mapping fallback high-resolution imagery and capabilities for the 3 primary services
-const SERVICE_ENHANCEMENTS: Record<string, {
-  image: string;
-  badge: string;
-  badgeAm: string;
-  icon: any;
-  capabilities: string[];
-  capabilitiesAm: string[];
-}> = {
-  'Metal Works': {
-    image: img('/images/services/service-metal-works.jpg'),
-    badge: 'Heavy Fabrication & Welding',
-    badgeAm: 'የከባድ ብረት ማምረቻ እና ብየዳ',
-    icon: Wrench,
-    capabilities: [
-      'Structural steel framing & heavy-gauge plate fabrication',
-      'High-precision MIG, TIG & arc welding with seamless joints',
-      'Automated CNC laser cutting & decorative perforated steel',
-      'Weather-resistant electrostatic anti-corrosion powder coating',
-      'Villas, commercial facilities, compound security & structural trusses'
-    ],
-    capabilitiesAm: [
-      'ጠንካራ የብረት መዋቅሮች እና ከባድ ፕሌት ማምረቻ',
-      'በከፍተኛ ትክክለኛነት የተበየዱ MIG፣ TIG እና አርክ ብየዳዎች',
-      'የCNC ሌዘር መቁረጫ እና ውብ የጌጣጌጥ ብረት ቅርጾች',
-      'ዝገትን የሚከላከል የኤሌክትሮስታቲክ ፓውደር ኮት ቀለም',
-      'ለቪላዎች፣ የንግድ ተቋማት እና የግቢ ደህንነት መዋቅሮች'
-    ]
-  },
-  'Wood Works': {
-    image: img('/images/services/service-wood-works.jpg'),
-    badge: 'Artisan Carpentry & Joinery',
-    badgeAm: 'የተመረጡ የእንጨት እቃዎች እና የእጅ ጥበብ',
-    icon: Hammer,
-    capabilities: [
-      'Bespoke solid hardwood furniture (Tikur Inchet, Wanza, Teak, Walnut)',
-      'Custom modular kitchen suites & walk-in wardrobe cabinetry',
-      'Handcrafted executive office desks, boardroom tables & display shelving',
-      'Precision mortise-and-tenon structural wood joinery',
-      'Multi-coat satin, matte, or high-gloss moisture-resistant lacquer finishes'
-    ],
-    capabilitiesAm: [
-      'ከጥቁር እንጨት፣ ዋንዛ፣ ቲክ እና ዎልነት የተሰሩ የቤትና የቢሮ እቃዎች',
-      'ብጁ ሞዱላር የኪችን ካቢኔቶች እና የልብስ ቁም ሳጥኖች',
-      'የስራ መሪ ቢሮ ጠረጴዛዎች፣ የስብሰባ ጠረጴዛዎች እና መደርደሪያዎች',
-      'በጥንቃቄ የተሰሩ ጠንካራ የእንጨት መገጣጠሚያዎች',
-      'እርጥበትን የሚቋቋም ሳቲን፣ ማት እና አንጸባራቂ የቫርኒሽ አጨራረስ'
-    ]
-  },
-  'Hybrid Metal + Wood Construction': {
-    image: img('/images/services/service-hybrid-works.jpg'),
-    badge: 'Architectural Fusion Specialty',
-    badgeAm: 'ልዩ የብረት እና የእንጨት ውህደት ስራዎች',
-    icon: Layers,
-    capabilities: [
-      'Architectural floating cantilevered staircases with solid hardwood treads',
-      'Heavy structural steel-framed pergolas & outdoor living pavilions',
-      'Turnkey cafe, restaurant & modern retail commercial fitouts',
-      'Steel-supported hardwood ceilings, wall paneling & mezzanine platforms',
-      'Millimeter-precision on-site structural anchoring & lifetime warranty'
-    ],
-    capabilitiesAm: [
-      'የብረት መዋቅር እና ጠንካራ የእንጨት ደረጃ ያላቸው ዘመናዊ ደረጃዎች',
-      'በብረት የተገነቡ ፐርጎላዎች እና የውጭ መዝናኛ ዳሶች',
-      'ለካፌዎች፣ ሬስቶራንቶች እና ሱቆች ሙሉ የውስጥ ማስዋቢያ ስራዎች',
-      'በብረት የተደገፉ የእንጨት ጣሪያዎች፣ ግድግዳዎች እና መደርደሪያዎች',
-      'በቦታው ላይ ትክክለኛ ገጠማ እና ዘላቂ የጥራት ዋስትና'
-    ]
-  }
+/**
+ * Fallback photography for the three services, used when the API has no image
+ * (or returns one that fails to load).
+ */
+const SERVICE_PHOTOS: Record<string, string> = {
+  'Metal Works': img('/images/services/service-metal-works.jpg'),
+  'Wood Works': img('/images/services/service-wood-works.jpg'),
+  'Hybrid Metal + Wood Construction': img('/images/services/service-hybrid-works.jpg'),
 };
 
 export const getServiceSlug = (titleOrSlug: string): string => {
@@ -113,7 +51,6 @@ export const ServicesPage: React.FC = () => {
     WOOD_WORKS: 50,
     HYBRID_METAL_WOOD: 25
   });
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Load products count per category
@@ -142,14 +79,14 @@ export const ServicesPage: React.FC = () => {
       .then(res => {
         const rawServices: Service[] = extractResults<Service>(res.data);
         const filtered = rawServices.filter(s => ALLOWED_SERVICES.includes(s.title));
-        
+
         const ordered = ALLOWED_SERVICES.map(title => {
           const match = filtered.find(s => s.title === title);
           const slug = getServiceSlug(match?.slug || title);
-          const amharicTitle = title === 'Metal Works' 
-            ? 'የብረት ስራዎች' 
-            : title === 'Wood Works' 
-            ? 'የእንጨት ስራዎች' 
+          const amharicTitle = title === 'Metal Works'
+            ? 'የብረት ስራዎች'
+            : title === 'Wood Works'
+            ? 'የእንጨት ስራዎች'
             : 'ቅይጥ የብረት + እንጨት ስራዎች';
 
           if (match) {
@@ -171,7 +108,7 @@ export const ServicesPage: React.FC = () => {
             category: title,
             category_name: title,
             slug: slug,
-            short_description: title === 'Metal Works' 
+            short_description: title === 'Metal Works'
               ? 'Heavy-duty structural steel fabrication, architectural frameworks, and precision welding.'
               : title === 'Wood Works'
               ? 'Bespoke solid hardwood furniture, architectural cabinetry, and luxury timber craftsmanship.'
@@ -195,20 +132,20 @@ export const ServicesPage: React.FC = () => {
             price_unit: 'per project',
             turnaround_time: title === 'Hybrid Metal + Wood Construction' ? '2-3 weeks' : '1-2 weeks',
             is_active: true,
-            image: SERVICE_ENHANCEMENTS[title]?.image,
+            image: SERVICE_PHOTOS[title],
           } as Service;
         });
-        
+
         setServices(ordered);
       })
       .catch((err) => {
         console.error('Failed to fetch services:', err);
         const fallback = ALLOWED_SERVICES.map(title => {
           const slug = getServiceSlug(title);
-          const amharicTitle = title === 'Metal Works' 
-            ? 'የብረት ስራዎች' 
-            : title === 'Wood Works' 
-            ? 'የእንጨት ስራዎች' 
+          const amharicTitle = title === 'Metal Works'
+            ? 'የብረት ስራዎች'
+            : title === 'Wood Works'
+            ? 'የእንጨት ስራዎች'
             : 'ቅይጥ የብረት + እንጨት ስራዎች';
 
           return {
@@ -224,28 +161,31 @@ export const ServicesPage: React.FC = () => {
             price_unit: 'per project',
             turnaround_time: '1-2 weeks',
             is_active: true,
-            image: SERVICE_ENHANCEMENTS[title]?.image,
+            image: SERVICE_PHOTOS[title],
             created_at: new Date().toISOString(),
           } as Service;
         });
         setServices(fallback);
-      })
-      .finally(() => setLoading(false));
+      });
   }, []);
+
+  const unitLabel = t('navigation.products').toLowerCase();
 
   return (
     <div className="min-h-screen bg-lime text-forge">
-      <header className="bg-brushed-steel text-white border-b-4 border-brand-red">
+      <header className="bg-brushed-steel text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <h1 className="text-4xl sm:text-5xl font-medium">{t('home.capabilitiesTitle')}</h1>
-          <p className="mt-3 max-w-2xl text-sm sm:text-base text-forge-200 leading-relaxed">{t('home.capabilitiesSubtitle')}</p>
+          <h1 className="max-w-3xl text-3xl sm:text-5xl font-medium">{t('home.capabilitiesTitle')}</h1>
+          <p className="mt-3 max-w-2xl text-sm sm:text-base text-forge-200 leading-relaxed">
+            {t('home.capabilitiesSubtitle')}
+          </p>
         </div>
       </header>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Three big cards */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {services.map((service) => {
-            const enhancement = SERVICE_ENHANCEMENTS[service.title];
             const serviceSlug = getServiceSlug(service.slug || service.title);
             const displayTitle = localize(service, 'title');
             const displayDesc = localize(service, 'short_description') || localize(service, 'full_description');
@@ -254,30 +194,35 @@ export const ServicesPage: React.FC = () => {
               : service.title === 'Wood Works'
               ? (productCounts['WOOD_WORKS'] || 50)
               : (productCounts['HYBRID_METAL_WOOD'] || 25);
-            const countStr = `${countNum} ${language === 'am' ? 'ምርቶች ተዘጋጅተዋል' : 'Models Cataloged'}`;
+
             return (
               <Link key={service.id || serviceSlug} to={`/services/${serviceSlug}`} className="group block">
                 <div className="relative aspect-[4/3] md:aspect-[4/5] overflow-hidden rounded-sm bg-forge">
                   <img
                     src={getServiceImageUrl(service)}
-                    alt={displayTitle}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     onError={(e) => {
                       const target = e.target as HTMLImageElement;
-                      const fallback = enhancement?.image || getServiceImageUrl(service.title);
+                      const fallback = SERVICE_PHOTOS[service.title] || getServiceImageUrl(service.title);
                       if (fallback && target.src !== fallback) target.src = fallback;
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forge/90 via-forge/20 to-transparent" />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-forge/90 via-forge/20 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white">
-                    <h2 className="text-3xl font-medium">{displayTitle}</h2>
-                    {displayDesc && displayDesc !== displayTitle && <p className="mt-2 text-sm text-forge-200 line-clamp-2">{displayDesc}</p>}
+                    <h2 className="text-2xl sm:text-3xl font-medium">{displayTitle}</h2>
+                    {displayDesc && displayDesc !== displayTitle && (
+                      <p className="mt-2 text-sm leading-relaxed text-forge-200 line-clamp-2">{displayDesc}</p>
+                    )}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center justify-between text-sm">
-                  <span className="text-forge-700 tabular-nums">{countStr}</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-brand-red">
-                    {t('products.viewDetails')} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+                  <span className="text-forge-700 tabular-nums">{countNum} {unitLabel}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-forge group-hover:text-brand-red transition-colors">
+                    {t('products.viewDetails')}
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden />
                   </span>
                 </div>
               </Link>
@@ -286,18 +231,25 @@ export const ServicesPage: React.FC = () => {
         </div>
       </section>
 
+      {/* One closing action */}
       <section className="bg-brushed-steel text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
           <div className="max-w-xl">
             <h2 className="text-3xl sm:text-4xl font-medium">{t('services.consultationBannerTitle')}</h2>
-            <p className="mt-3 text-sm text-forge-200 leading-relaxed">{t('services.consultationBannerDesc')}</p>
+            <p className="mt-3 text-sm leading-relaxed text-forge-200">{t('services.consultationBannerDesc')}</p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link to="/request-quote" className="inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-red-light text-white font-semibold px-8 py-4 rounded-sm transition-colors">
-              {t('common.requestQuote')} <ArrowRight className="w-4 h-4" />
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            <Link
+              to="/request-quote"
+              className="inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-8 h-14 rounded-sm transition-colors"
+            >
+              {t('common.requestQuote')} <ArrowRight className="w-4 h-4" aria-hidden />
             </Link>
-            <a href="tel:+251926629999" className="inline-flex items-center justify-center gap-2 border border-white/40 hover:bg-white/10 text-white font-semibold px-8 py-4 rounded-sm transition-colors">
-              <Phone className="w-4 h-4" /> +251 926 629 999
+            <a
+              href="tel:+251926629999"
+              className="inline-flex items-center justify-center gap-2 border border-white/50 hover:bg-white/10 text-white font-semibold px-8 h-14 rounded-sm transition-colors"
+            >
+              <Phone className="w-4 h-4" aria-hidden /> {t('navigation.phone')}
             </a>
           </div>
         </div>

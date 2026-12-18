@@ -61,49 +61,81 @@ export const ProductsPage: React.FC = () => {
   }, [active, activeMaterial, category, query]);
 
   const countFor = (prefix: string) => active.filter((p) => p.sku?.startsWith(`${prefix}-`)).length;
+  const countForMaterial = (m: (typeof MATERIALS)[number]) => active.filter((p) => inMaterial(p, m)).length;
 
   const tab = (on: boolean) =>
-    `shrink-0 px-4 py-2 text-sm font-semibold rounded-sm border transition-colors ${on ? 'bg-forge text-white border-forge' : 'bg-white text-forge-700 border-lime-300 hover:border-forge'}`;
+    `shrink-0 inline-flex items-center gap-1.5 h-11 px-4 text-sm font-semibold rounded-sm border transition-colors ${
+      on ? 'bg-forge text-white border-forge' : 'bg-white text-forge-700 border-lime-400 hover:border-forge'
+    }`;
   const chip = (on: boolean) =>
-    `shrink-0 px-3 py-1.5 text-sm rounded-sm transition-colors ${on ? 'bg-brand-red text-white' : 'text-forge-700 hover:bg-lime-300/60'}`;
+    `shrink-0 inline-flex items-center gap-1.5 h-11 px-3 text-sm rounded-sm transition-colors ${
+      on ? 'bg-forge text-white' : 'text-forge-700 hover:bg-lime-300'
+    }`;
+
+  const unitLabel = t('navigation.products').toLowerCase();
 
   return (
     <div className="bg-lime min-h-screen">
-      <header className="bg-brushed-steel text-white border-b-4 border-brand-red">
+      <header className="bg-brushed-steel text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <h1 className="text-4xl sm:text-5xl font-medium">{t('products.catalogTitle')}</h1>
+          <h1 className="max-w-3xl text-3xl sm:text-5xl font-medium">{t('products.catalogTitle')}</h1>
+          <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-forge-200">
+            {t('products.catalogSubtitle')}
+          </p>
         </div>
       </header>
 
-      {/* Filters: one row of materials, one row of categories */}
-      <div className="sm:sticky top-16 z-30 bg-lime/95 backdrop-blur border-b border-lime-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 sm:pb-0 sm:flex-1">
-              <button className={tab(material === 'all')} onClick={() => select('all')}>{t('common.all')}</button>
+      {/*
+        One filter bar: materials, then the categories inside that material, plus
+        search. Sticky from sm up only — at 390px the three rows cost ~170px of a
+        844px screen, which is more than persistent filtering is worth there.
+      */}
+      <div className="sm:sticky sm:top-16 z-30 bg-lime/95 backdrop-blur border-b border-lime-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+            <div className="flex gap-2 overflow-x-auto -mx-1 px-1 sm:flex-1" role="group" aria-label={t('common.filter')}>
+              <button type="button" className={tab(material === 'all')} onClick={() => select('all')} aria-pressed={material === 'all'}>
+                {t('common.all')}
+                <span className={`tabular-nums ${material === 'all' ? 'text-white/70' : 'text-forge-500'}`}>{active.length}</span>
+              </button>
               {MATERIALS.map((m) => (
-                <button key={m.id} className={tab(material === m.id)} onClick={() => select(m.id)}>{am ? m.am : m.en}</button>
+                <button key={m.id} type="button" className={tab(material === m.id)} onClick={() => select(m.id)} aria-pressed={material === m.id}>
+                  {am ? m.am : m.en}
+                  <span className={`tabular-nums ${material === m.id ? 'text-white/70' : 'text-forge-500'}`}>{countForMaterial(m)}</span>
+                </button>
               ))}
             </div>
-            <label className="relative sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-forge-500" />
-              <input
-                value={query}
-                onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
-                placeholder={t('common.searchPlaceholder')}
-                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-lime-300 rounded-sm focus:outline-none focus:border-forge"
-              />
-            </label>
+
+            <div className="sm:w-64 shrink-0">
+              <label htmlFor="product-search" className="sr-only">{t('common.search')}</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-forge-500" aria-hidden />
+                <input
+                  id="product-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
+                  placeholder={t('common.searchPlaceholder')}
+                  className="w-full h-11 pl-9 pr-3 text-sm bg-white border border-lime-400 rounded-sm placeholder:text-forge-500 focus:outline-none focus:border-forge"
+                />
+              </div>
+            </div>
           </div>
+
+          {/* Categories scroll on a phone and wrap on desktop, so none is hidden off-edge. */}
           {activeMaterial && (
-            <div className="flex gap-1 overflow-x-auto -mx-1 px-1">
-              <button className={chip(!category)} onClick={() => select(activeMaterial.id)}>{t('products.allCategories')}</button>
+            <div className="flex gap-1 overflow-x-auto sm:flex-wrap sm:overflow-x-visible -mx-1 px-1" role="group" aria-label={t('products.allCategories')}>
+              <button type="button" className={chip(!category)} onClick={() => select(activeMaterial.id)} aria-pressed={!category}>
+                {t('products.allCategories')}
+              </button>
               {activeMaterial.categories.map((c) => {
                 const n = countFor(c.prefix);
                 if (!n) return null;
+                const on = category?.id === c.id;
                 return (
-                  <button key={c.id} className={chip(category?.id === c.id)} onClick={() => select(activeMaterial.id, c.slug)}>
-                    {am ? c.nameAm : c.name} <span className="opacity-60 tabular-nums">{n}</span>
+                  <button key={c.id} type="button" className={chip(on)} onClick={() => select(activeMaterial.id, c.slug)} aria-pressed={on}>
+                    {am ? c.nameAm : c.name}
+                    <span className={`tabular-nums ${on ? 'text-white/70' : 'text-forge-500'}`}>{n}</span>
                   </button>
                 );
               })}
@@ -114,11 +146,25 @@ export const ProductsPage: React.FC = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {category && (
-          <p className="mb-8 max-w-2xl text-forge-700 leading-relaxed">{am ? category.descriptionAm : category.description}</p>
+          <p className="mb-6 max-w-2xl text-forge-700 leading-relaxed">{am ? category.descriptionAm : category.description}</p>
         )}
 
+        <p className="mb-8 text-sm text-forge-500 tabular-nums" aria-live="polite">
+          {visible.length} {unitLabel}
+        </p>
+
         {visible.length === 0 ? (
-          <p className="py-24 text-center text-forge-700">{am ? 'ምንም ምርት አልተገኘም።' : 'No products match your search.'}</p>
+          <div className="py-20 text-center">
+            <p className="text-lg font-medium">{t('common.noProductsFound')}</p>
+            <p className="mt-2 max-w-md mx-auto text-sm text-forge-700 leading-relaxed">{t('common.noProductsMatch')}</p>
+            <button
+              type="button"
+              onClick={() => { setQuery(''); select('all'); }}
+              className="mt-6 inline-flex items-center h-12 px-6 text-sm font-semibold border border-forge rounded-sm hover:bg-forge hover:text-white transition-colors"
+            >
+              {t('common.resetFilters')}
+            </button>
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-9 sm:gap-x-6">
@@ -132,7 +178,8 @@ export const ProductsPage: React.FC = () => {
                       <img src={getProductImageUrl(p)} alt={name} loading="lazy" decoding="async"
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     </div>
-                    <h2 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 group-hover:text-brand-red transition-colors">{name}</h2>
+                    {/* min-height reserves two lines so the price rows stay on one baseline across the row */}
+                    <h2 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-brand-red transition-colors">{name}</h2>
                     {mat && <p className="mt-0.5 text-xs text-forge-500 line-clamp-1">{mat}</p>}
                     {price > 0 && (
                       <p className="mt-1.5 leading-tight">
@@ -144,10 +191,15 @@ export const ProductsPage: React.FC = () => {
                 );
               })}
             </div>
+
             {visible.length > limit && (
               <div className="mt-12 text-center">
-                <button onClick={() => setLimit((n) => n + PAGE)} className="px-8 py-3 text-sm font-semibold border border-forge rounded-sm hover:bg-forge hover:text-white transition-colors">
-                  {am ? 'ተጨማሪ አሳይ' : 'Show more'} ({visible.length - limit})
+                <button
+                  type="button"
+                  onClick={() => setLimit((n) => n + PAGE)}
+                  className="inline-flex items-center h-12 px-8 text-sm font-semibold border border-forge rounded-sm hover:bg-forge hover:text-white transition-colors"
+                >
+                  {am ? 'ተጨማሪ አሳይ' : 'Show more'} <span className="ml-2 tabular-nums">({visible.length - limit})</span>
                 </button>
               </div>
             )}

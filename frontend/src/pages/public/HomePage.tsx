@@ -48,23 +48,48 @@ export const HomePage: React.FC = () => {
 
   return (
     <div>
-      {/* Hero: metal | wood, joined by one red seam */}
+      {/*
+        One photo, not two. This is the only frame in the library that shows the
+        real workshop — the sign, metal on the left, wood on the right — so it
+        does the selling on its own and halves what a phone downloads first.
+      */}
       <section className="relative isolate overflow-hidden bg-forge text-white">
-        <div className="grid grid-cols-2 h-[78vh] min-h-[540px] max-h-[760px]">
-          <img src={img('/images/services/service-metal-works.jpg')} alt="" fetchPriority="high" className="w-full h-full object-cover" />
-          <img src={img('/images/backgrounds/bg-wood-craft.jpg')} alt="" fetchPriority="high" className="w-full h-full object-cover" />
-        </div>
-        <span aria-hidden className="absolute top-0 bottom-0 left-1/2 -ml-[2px] w-1 bg-brand-red origin-top animate-seam" />
-        <div className="absolute inset-0 bg-gradient-to-t from-forge via-forge/60 to-forge/10" />
-        <div className="absolute inset-x-0 bottom-0">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-14">
-            <h1 className="max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-medium leading-[1.1]">{t('home.heroHeadline')}</h1>
-            <p className="mt-4 max-w-xl text-sm sm:text-base text-forge-200 hidden sm:block">{t('home.heroSubtext')}</p>
+        <img
+          src={img('/images/services/service-hero-workshop.jpg')}
+          alt=""
+          width={1376}
+          height={774}
+          /* lowercase: React 18 does not recognise the camelCase prop */
+          {...{ fetchpriority: 'high' }}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {/*
+          Two light scrims rather than one heavy one: the vertical pass seats the
+          photo, the horizontal pass darkens only the side the text sits on, so
+          the welder and the workshop sign stay readable.
+        */}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-forge via-forge/55 to-forge/10" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-forge/85 via-forge/25 to-transparent" />
+
+        <div className="relative h-[80svh] min-h-[520px] max-h-[720px] flex items-end">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-16 animate-fadeIn">
+            <h1 className="max-w-3xl text-[2rem] leading-[1.12] sm:text-5xl lg:text-6xl font-medium">
+              {t('home.heroHeadline')}
+            </h1>
+            <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-forge-200 hidden sm:block">
+              {t('home.heroSubtext')}
+            </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/request-quote" className="bg-brand-red hover:bg-brand-red-light text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+              <Link
+                to="/request-quote"
+                className="inline-flex items-center bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-7 h-14 rounded-sm transition-colors"
+              >
                 {t('home.heroCtaQuote')}
               </Link>
-              <Link to="/products" className="bg-white/10 backdrop-blur border border-white/40 hover:bg-white/20 text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+              <Link
+                to="/products"
+                className="inline-flex items-center border border-white/50 hover:bg-white/10 text-white font-semibold px-7 h-14 rounded-sm transition-colors"
+              >
                 {t('home.heroCtaExplore')}
               </Link>
             </div>
@@ -72,34 +97,47 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Three materials */}
+      {/* The three materials */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <h2 className="max-w-2xl text-3xl sm:text-4xl font-medium">{t('home.capabilitiesTitle')}</h2>
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
           {TILES.map((tile) => (
-            <Link key={tile.to} to={tile.to} className="group relative block aspect-[16/10] sm:aspect-[4/5] overflow-hidden rounded-sm bg-forge">
-              <img src={img(tile.photo)} alt="" loading="lazy" decoding="async"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-forge/85 via-transparent to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between text-white">
+            <Link
+              key={tile.to}
+              to={tile.to}
+              className="group relative block aspect-[16/10] sm:aspect-[4/5] overflow-hidden rounded-sm bg-forge"
+            >
+              <img
+                src={img(tile.photo)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-forge/90 via-forge/15 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-3 text-white">
                 <span className="font-display text-2xl sm:text-3xl">{am ? tile.am : tile.en}</span>
-                <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-6 h-6 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Featured products */}
+      {/* Six featured products */}
       {featured.length > 0 && (
         <section className="bg-lime-50 border-y border-lime-300">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
             <div className="flex items-end justify-between gap-4">
               <h2 className="text-3xl sm:text-4xl font-medium">{t('products.workshopProducts')}</h2>
-              <Link to="/products" className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-brand-red hover:text-brand-red-dark">
-                {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" />
+              <Link
+                to="/products"
+                className="hidden sm:inline-flex items-center gap-2 h-11 text-sm font-semibold text-forge hover:text-brand-red transition-colors"
+              >
+                {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" aria-hidden />
               </Link>
             </div>
+
             <div className="mt-10 grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6">
               {featured.map((p) => {
                 const name = am && p.name_am ? p.name_am : p.name;
@@ -107,36 +145,51 @@ export const HomePage: React.FC = () => {
                 return (
                   <Link key={p.id} to={`/products/${p.sku || p.id}`} className="group block">
                     <div className="aspect-[4/3] overflow-hidden rounded-sm bg-lime">
-                      <img src={getProductImageUrl(p)} alt={name} loading="lazy" decoding="async"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                      <img
+                        src={getProductImageUrl(p)}
+                        alt={name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
                     </div>
-                    <h3 className="mt-3 text-base sm:text-lg font-medium leading-snug line-clamp-2">{name}</h3>
+                    <h3 className="mt-3 font-body text-base sm:text-lg font-semibold leading-snug line-clamp-2 group-hover:text-brand-red transition-colors">
+                      {name}
+                    </h3>
                     {price > 0 && (
-                      <p className="mt-1 leading-tight">
+                      <p className="mt-1.5 leading-tight">
                         <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
-                        <span className="text-sm font-semibold text-forge tabular-nums whitespace-nowrap">ETB {price.toLocaleString('en-US')}</span>
+                        <span className="text-sm font-semibold text-forge tabular-nums whitespace-nowrap">
+                          ETB {price.toLocaleString('en-US')}
+                        </span>
                       </p>
                     )}
                   </Link>
                 );
               })}
             </div>
-            <Link to="/products" className="sm:hidden mt-10 inline-flex items-center gap-2 text-sm font-semibold text-brand-red">
-              {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" />
+
+            <Link
+              to="/products"
+              className="sm:hidden mt-8 inline-flex items-center gap-2 h-11 text-sm font-semibold text-forge"
+            >
+              {t('home.heroCtaExplore')} <ArrowRight className="w-4 h-4" aria-hidden />
             </Link>
           </div>
         </section>
       )}
 
-      {/* Process */}
+      {/* The four steps */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <h2 className="max-w-2xl text-3xl sm:text-4xl font-medium">{t('home.workflowTitle')}</h2>
-        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 border-t-2 border-forge pt-8">
+        <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 border-t border-forge pt-8">
           {steps.map((s, i) => (
             <li key={i}>
-              <span className="font-display text-4xl text-brand-red">{i + 1}</span>
+              <span className="font-display text-4xl text-timber" aria-hidden>
+                {i + 1}
+              </span>
               <h3 className="mt-2 text-lg font-medium">{s.title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-forge-700">{s.desc}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-forge-700">{s.desc}</p>
             </li>
           ))}
         </ol>
@@ -146,11 +199,21 @@ export const HomePage: React.FC = () => {
       <section className="bg-brushed-steel text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
           <div>
-            <h2 className="text-3xl sm:text-4xl font-medium">{t('home.heroCtaQuote')}</h2>
-            <p className="mt-3 flex items-center gap-2 text-forge-200 text-sm"><MapPin className="w-4 h-4" /> {t('navigation.boleLocation')}</p>
-            <a href="tel:+251926629999" className="mt-1 flex items-center gap-2 text-forge-200 text-sm hover:text-white"><Phone className="w-4 h-4" /> {t('navigation.phone')}</a>
+            <h2 className="text-3xl sm:text-4xl font-medium">{t('common.needQuote')}</h2>
+            <p className="mt-4 flex items-center gap-2 text-sm text-forge-200">
+              <MapPin className="w-4 h-4 shrink-0" aria-hidden /> {t('navigation.boleLocation')}
+            </p>
+            <a
+              href="tel:+251926629999"
+              className="inline-flex items-center gap-2 h-11 text-sm text-forge-200 hover:text-white transition-colors"
+            >
+              <Phone className="w-4 h-4 shrink-0" aria-hidden /> {t('navigation.phone')}
+            </a>
           </div>
-          <Link to="/request-quote" className="self-start md:self-auto bg-brand-red hover:bg-brand-red-light text-white font-semibold px-8 py-4 rounded-sm transition-colors">
+          <Link
+            to="/request-quote"
+            className="self-start md:self-auto inline-flex items-center shrink-0 bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-8 h-14 rounded-sm transition-colors"
+          >
             {t('home.heroCtaQuote')}
           </Link>
         </div>

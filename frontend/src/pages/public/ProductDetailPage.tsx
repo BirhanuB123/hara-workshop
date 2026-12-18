@@ -177,14 +177,14 @@ export const ProductDetailPage: React.FC = () => {
 
   if (!product) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-forge ">{t('products.productNotFound')}</h2>
-        <p className="text-sm text-forge-700">{t('products.productNotFoundDesc')}</p>
-        <Link 
-          to="/services" 
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-red text-white text-xs font-bold   rounded-sm hover:bg-brand-red-dark transition"
+      <div className="max-w-2xl mx-auto px-4 py-24 text-center">
+        <h2 className="text-2xl sm:text-3xl font-medium">{t('products.productNotFound')}</h2>
+        <p className="mt-3 text-forge-700 leading-relaxed">{t('products.productNotFoundDesc')}</p>
+        <Link
+          to="/products"
+          className="mt-8 inline-flex items-center gap-2 h-12 px-6 bg-brand-red text-white text-sm font-semibold rounded-sm hover:bg-brand-red-dark transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> {t('common.backToServices')}
+          <ArrowLeft className="w-4 h-4" aria-hidden /> {t('navigation.products')}
         </Link>
       </div>
     );
@@ -235,8 +235,8 @@ export const ProductDetailPage: React.FC = () => {
   return (
     <div className="bg-lime min-h-screen text-left text-forge pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <Link to={`/products?service=${currentServiceSlug}`} className="inline-flex items-center gap-1.5 text-sm text-forge-700 hover:text-brand-red transition-colors">
-          <ArrowLeft className="w-4 h-4" /> {t('navigation.products')}{subcategoryDisplay ? ` / ${subcategoryDisplay}` : ''}
+        <Link to={`/products?service=${currentServiceSlug}`} className="inline-flex items-center gap-1.5 h-11 text-sm text-forge-700 hover:text-brand-red transition-colors">
+          <ArrowLeft className="w-4 h-4" aria-hidden /> {t('navigation.products')}{subcategoryDisplay ? ` / ${subcategoryDisplay}` : ''}
         </Link>
       </div>
 
@@ -257,20 +257,25 @@ export const ProductDetailPage: React.FC = () => {
           </button>
           {galleryImages.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {galleryImages.map((g, idx) => (
-                <button key={g.id || idx} type="button" onClick={() => setSelectedImage(g.image)}
-                  className={`w-16 h-16 shrink-0 overflow-hidden rounded-sm border-2 transition-colors ${selectedImage === g.image ? 'border-brand-red' : 'border-transparent opacity-70 hover:opacity-100'}`}>
-                  <img src={g.image} alt={g.caption || product.name} className="w-full h-full object-cover" />
-                </button>
-              ))}
+              {galleryImages.map((g, idx) => {
+                const on = selectedImage === g.image;
+                return (
+                  <button key={g.id || idx} type="button" onClick={() => setSelectedImage(g.image)}
+                    aria-current={on ? 'true' : undefined}
+                    aria-label={`${language === 'am' ? 'ምስል' : 'Image'} ${idx + 1}`}
+                    className={`w-16 h-16 shrink-0 overflow-hidden rounded-sm border-2 transition-colors ${on ? 'border-forge' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                    <img src={g.image} alt="" className="w-full h-full object-cover" />
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
         <div className="space-y-6">
           <div>
-            <div className="flex items-center gap-3 text-sm">
-              <span className="font-semibold text-brand-red">{subcategoryDisplay || serviceTitle}</span>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="font-semibold text-timber">{subcategoryDisplay || serviceTitle}</span>
               <StatusBadge status={product.stock_status} />
             </div>
             <h1 className="mt-2 text-3xl sm:text-4xl font-medium leading-tight">{prodName}</h1>
@@ -280,15 +285,16 @@ export const ProductDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-end gap-x-10 gap-y-4 py-5 border-y border-lime-300">
             <div>
               <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
+              {/* "ETB 28,000", matching every other price on the site. */}
               <span className="text-3xl font-medium tabular-nums">
-                {price > 0 ? `${price.toLocaleString('en-US')} ${t('common.etb')}` : t('products.bySpecification')}
+                {price > 0 ? `ETB ${price.toLocaleString('en-US')}` : t('products.bySpecification')}
               </span>
               {price > 0 && <span className="block text-xs text-forge-500">{language === 'am' ? `ለ${product.unit || 'አንድ'}` : `per ${product.unit || 'unit'}`}</span>}
             </div>
             {product.estimated_production_time && (
               <div>
                 <span className="block text-xs text-forge-500">{t('products.leadTime')}</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold"><Clock className="w-4 h-4 text-brand-red" /> {product.estimated_production_time}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold"><Clock className="w-4 h-4 text-forge-500" aria-hidden /> {product.estimated_production_time}</span>
               </div>
             )}
           </div>
@@ -300,20 +306,22 @@ export const ProductDetailPage: React.FC = () => {
           </ul>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={handleRequestQuote} className="inline-flex items-center justify-center gap-2 px-7 py-4 bg-brand-red hover:bg-brand-red-dark text-white font-semibold rounded-sm transition-colors">
-              <PlusCircle className="w-5 h-5" /> {t('products.requestQuoteProduct')}
+            <button onClick={handleRequestQuote} className="inline-flex items-center justify-center gap-2 px-7 h-14 bg-brand-red hover:bg-brand-red-dark text-white font-semibold rounded-sm transition-colors">
+              <PlusCircle className="w-5 h-5" aria-hidden /> {t('products.requestQuoteProduct')}
             </button>
-            <a href="tel:+251926629999" className="inline-flex items-center justify-center gap-2 px-7 py-4 border border-forge-400 hover:border-forge font-semibold rounded-sm transition-colors">
-              <Phone className="w-4 h-4 text-brand-red" /> {t('common.callWorkshop')}
+            <a href="tel:+251926629999" className="inline-flex items-center justify-center gap-2 px-7 h-14 border border-forge-400 hover:border-forge font-semibold rounded-sm transition-colors">
+              <Phone className="w-4 h-4" aria-hidden /> {t('common.callWorkshop')}
             </a>
           </div>
         </div>
       </section>
 
       {/* Details, collapsed by default */}
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {prodDesc && prodDesc !== prodShortDesc && <p className="mb-6 text-forge-700 leading-relaxed">{prodDesc}</p>}
-        <div className="divide-y divide-lime-300 border-y border-lime-300">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Held to a readable measure, but aligned to the page grid rather than floated centre. */}
+        <div className="max-w-3xl">
+          {prodDesc && prodDesc !== prodShortDesc && <p className="mb-6 text-forge-700 leading-relaxed">{prodDesc}</p>}
+          <div className="divide-y divide-lime-300 border-y border-lime-300">
           <details open className="group">
             <summary className={summary}>{t('products.specsTitle')}<span className="text-forge-500 text-xl leading-none transition-transform group-open:rotate-45">+</span></summary>
             <dl className="pb-4 text-sm divide-y divide-lime-300/70">
@@ -338,6 +346,7 @@ export const ProductDetailPage: React.FC = () => {
               {product.applications && <p>{product.applications}</p>}
             </div>
           </details>
+          </div>
         </div>
       </section>
 
@@ -353,7 +362,7 @@ export const ProductDetailPage: React.FC = () => {
                   <div className="aspect-[4/3] overflow-hidden rounded-sm bg-lime-50">
                     <img src={getProductImageUrl(rel)} alt={localize(rel, 'name')} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   </div>
-                  <h3 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 group-hover:text-brand-red transition-colors">{localize(rel, 'name')}</h3>
+                  <h3 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-brand-red transition-colors">{localize(rel, 'name')}</h3>
                   {rp > 0 && <p className="mt-1 text-sm font-semibold tabular-nums">ETB {rp.toLocaleString('en-US')}</p>}
                 </Link>
               );
@@ -374,12 +383,12 @@ export const ProductDetailPage: React.FC = () => {
           {/* Top Bar */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-6xl flex items-center justify-between text-xs text-forge-200 py-2 border-b border-forge-700"
+            className="w-full max-w-6xl flex items-center justify-between gap-4 text-sm text-forge-200 py-2 border-b border-forge-700"
           >
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white ">{prodName}</span>
-              <span>•</span>
-              <span className="font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-semibold text-white truncate">{prodName}</span>
+              <span aria-hidden>•</span>
+              <span className="tabular-nums shrink-0">
                 {language === 'am' ? `ምስል ${lightboxIndex + 1} ከ ${galleryImages.length}` : `Image ${lightboxIndex + 1} of ${galleryImages.length}`}
               </span>
             </div>
@@ -387,11 +396,11 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsLightboxOpen(false)}
-              className="p-2 bg-forge hover:bg-forge-800 text-white rounded-sm border border-stone-700 transition"
+              className="w-11 h-11 shrink-0 inline-flex items-center justify-center bg-forge-800 hover:bg-forge-700 text-white rounded-sm border border-forge-600 transition-colors"
               title={t('common.close')}
               aria-label={t('common.close')}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden />
             </button>
           </div>
 
@@ -412,11 +421,11 @@ export const ProductDetailPage: React.FC = () => {
                     e.stopPropagation();
                     setLightboxIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
                   }}
-                  className="absolute left-2 sm:left-4 p-3 bg-stone-900/80 hover:bg-forge text-white rounded-sm backdrop-blur-md border border-stone-700 transition"
+                  className="absolute left-2 sm:left-4 w-12 h-12 inline-flex items-center justify-center bg-forge-900/85 hover:bg-forge-800 text-white rounded-sm backdrop-blur-md border border-forge-600 transition-colors"
                   title={t('common.previous')}
                   aria-label={t('common.previous')}
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  <ChevronLeft className="w-6 h-6" aria-hidden />
                 </button>
 
                 <button
@@ -425,11 +434,11 @@ export const ProductDetailPage: React.FC = () => {
                     e.stopPropagation();
                     setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
                   }}
-                  className="absolute right-2 sm:right-4 p-3 bg-stone-900/80 hover:bg-forge text-white rounded-sm backdrop-blur-md border border-stone-700 transition"
+                  className="absolute right-2 sm:right-4 w-12 h-12 inline-flex items-center justify-center bg-forge-900/85 hover:bg-forge-800 text-white rounded-sm backdrop-blur-md border border-forge-600 transition-colors"
                   title={t('common.next')}
                   aria-label={t('common.next')}
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-6 h-6" aria-hidden />
                 </button>
               </>
             )}
@@ -440,7 +449,7 @@ export const ProductDetailPage: React.FC = () => {
             <p className="text-sm font-semibold text-white">
               {galleryImages[lightboxIndex].caption || prodName}
             </p>
-            <p className="text-[11px] text-forge-500 mt-0.5">
+            <p className="text-xs text-forge-300 mt-1">
               {t('products.lightboxNavHint')}
             </p>
           </div>

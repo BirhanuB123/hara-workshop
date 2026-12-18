@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Search, Check, Globe } from 'lucide-react';
-import { 
-  COUNTRIES, 
-  COUNTRY_BY_CODE, 
-  CountryInfo, 
-  validatePhoneNumber, 
-  detectCountryFromPhone 
+import {
+  COUNTRIES,
+  COUNTRY_BY_CODE,
+  CountryInfo,
+  validatePhoneNumber,
+  detectCountryFromPhone
 } from '../../utils/phoneValidation';
 import { useLanguageStore } from '../../store/languageStore';
 
@@ -155,76 +155,78 @@ export const PhoneInputWithCountry: React.FC<PhoneInputWithCountryProps> = ({
   const displayError = error || (touched && value.trim() && !currentValidation.isValid ? currentValidation.error : undefined);
 
   // Dynamic placeholder
-  const dynamicPlaceholder = placeholder || (selectedCountry.code === 'ET' 
+  const dynamicPlaceholder = placeholder || (selectedCountry.code === 'ET'
     ? (isAm ? '0912345678 ወይም +251912345678' : '0912345678 or +251912345678')
     : selectedCountry.example);
 
+  // Some callers pass a label whose translation already ends in '*'. Strip it so
+  // the required marker is rendered once, by this component.
+  const labelText = (label || (isAm ? 'ስልክ ቁጥር' : 'Phone Number')).replace(/\s*\*\s*$/, '');
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+
   return (
-    <div className={`space-y-1.5 text-left ${className}`}>
-      {/* Label and Status */}
-      <div className="flex items-center justify-between">
-        <label htmlFor={id} className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-          {label || (isAm ? 'ስልክ ቁጥር' : 'Phone Number')} {required && <span className="text-brand-red">*</span>}
+    <div className={`text-left ${className}`}>
+      <div className="flex items-baseline justify-between gap-3 mb-1.5">
+        <label htmlFor={id} className="block text-sm font-semibold text-forge">
+          {labelText} {required && <span className="text-brand-red">*</span>}
         </label>
-        
+
         {isCurrentlyValid ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            <Check className="w-3 h-3 text-emerald-600" />
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
+            <Check className="w-3.5 h-3.5" aria-hidden />
             <span>{isAm ? 'ትክክለኛ' : 'Valid'}</span>
           </span>
         ) : (
-          <span className="text-[10px] font-mono text-stone-400">
+          <span className="text-xs tabular-nums text-forge-500">
             {selectedCountry.code === 'ET' ? (
               value.startsWith('+') ? `${value.replace(/\s/g, '').length}/13` : `${value.replace(/\D/g, '').length}/10`
             ) : (
-              `${selectedCountry.dialCode} (${selectedCountry.minLength}-${selectedCountry.maxLength} digits)`
+              `${selectedCountry.dialCode} (${selectedCountry.minLength}-${selectedCountry.maxLength})`
             )}
           </span>
         )}
       </div>
 
-      {/* Main Input Group */}
-      <div className="relative flex rounded-xl shadow-xs">
-        {/* Country Selector Dropdown Button */}
+      <div className="relative flex">
+        {/* Country selector */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
-            className={`h-full flex items-center gap-1.5 px-3 py-2.5 bg-stone-50 hover:bg-stone-100 border border-r-0 rounded-l-xl text-stone-800 text-xs font-semibold transition select-none ${
-              displayError ? 'border-red-500' : 'border-stone-300'
+            className={`h-full flex items-center gap-1.5 px-3 bg-lime-50 hover:bg-lime border border-r-0 rounded-l-sm text-forge text-sm font-semibold transition-colors select-none ${
+              displayError ? 'border-red-600' : 'border-lime-400'
             }`}
-            title={selectedCountry.name}
-            aria-label="Select Country"
+            aria-label="Select country"
+            aria-expanded={isOpen}
           >
-            <span className="text-base leading-none">{selectedCountry.flag}</span>
-            <span className="font-mono text-xs font-bold text-stone-700">{selectedCountry.dialCode}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+            <span className="text-base leading-none" aria-hidden>{selectedCountry.flag}</span>
+            <span className="tabular-nums">{selectedCountry.dialCode}</span>
+            <ChevronDown className="w-4 h-4 text-forge-500" aria-hidden />
           </button>
 
-          {/* Searchable Dropdown Popover */}
           {isOpen && (
-            <div className="absolute left-0 top-full mt-1.5 w-72 sm:w-80 max-h-72 bg-white border border-stone-200 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col text-xs animate-fadeIn">
-              {/* Search Bar */}
-              <div className="p-2 border-b border-stone-100 bg-stone-50/80 sticky top-0 z-10">
+            <div className="absolute left-0 top-full mt-1 w-72 sm:w-80 max-h-80 bg-white border border-lime-400 rounded-sm shadow-xl z-50 overflow-hidden flex flex-col animate-fadeIn">
+              <div className="p-2 border-b border-lime-300 bg-lime-50 sticky top-0 z-10">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-forge-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
                   <input
                     ref={searchInputRef}
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={isAm ? 'አገር ወይም ኮድ ፈልግ...' : 'Search country or code...'}
-                    className="w-full bg-white border border-stone-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red"
+                    aria-label={isAm ? 'አገር ወይም ኮድ ፈልግ' : 'Search country or code'}
+                    className="w-full h-11 bg-white border border-lime-400 rounded-sm pl-9 pr-3 text-sm text-forge placeholder:text-forge-500 focus:outline-none focus:border-forge"
                   />
                 </div>
               </div>
 
-              {/* Country List */}
-              <div className="overflow-y-auto max-h-56 divide-y divide-stone-100 scrollbar-thin">
+              <div className="overflow-y-auto divide-y divide-lime-300 scrollbar-thin">
                 {filteredCountries.length === 0 ? (
-                  <div className="p-4 text-center text-stone-400">
-                    <Globe className="w-5 h-5 mx-auto mb-1 text-stone-300" />
+                  <div className="p-6 text-center text-sm text-forge-500">
+                    <Globe className="w-5 h-5 mx-auto mb-2 text-forge-400" aria-hidden />
                     <span>{isAm ? 'ምንም አገር አልተገኘም' : 'No country found'}</span>
                   </div>
                 ) : (
@@ -235,19 +237,16 @@ export const PhoneInputWithCountry: React.FC<PhoneInputWithCountryProps> = ({
                         key={c.code}
                         type="button"
                         onClick={() => handleSelectCountry(c)}
-                        className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-stone-50 transition ${
-                          isSelected ? 'bg-brand-red/5 font-bold text-brand-red' : 'text-stone-700'
+                        aria-current={isSelected ? 'true' : undefined}
+                        className={`w-full h-11 flex items-center justify-between px-3 text-left text-sm hover:bg-lime-50 transition-colors ${
+                          isSelected ? 'font-semibold text-brand-red' : 'text-forge-700'
                         }`}
                       >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="text-base">{c.flag}</span>
-                          <span className="truncate">
-                            {isAm && c.nameAm ? c.nameAm : c.name}
-                          </span>
-                        </div>
-                        <span className="font-mono text-stone-500 text-[11px] shrink-0 ml-2">
-                          {c.dialCode}
+                        <span className="flex items-center gap-2 truncate">
+                          <span className="text-base" aria-hidden>{c.flag}</span>
+                          <span className="truncate">{isAm && c.nameAm ? c.nameAm : c.name}</span>
                         </span>
+                        <span className="tabular-nums text-forge-500 text-xs shrink-0 ml-2">{c.dialCode}</span>
                       </button>
                     );
                   })
@@ -257,33 +256,32 @@ export const PhoneInputWithCountry: React.FC<PhoneInputWithCountryProps> = ({
           )}
         </div>
 
-        {/* Phone Input Box */}
         <input
           ref={phoneInputRef}
           id={id}
           type="tel"
           inputMode="tel"
+          autoComplete="tel"
           disabled={disabled}
           value={value}
           onChange={handleInputChange}
           onBlur={handleBlur}
           placeholder={dynamicPlaceholder}
-          className={`w-full bg-white border rounded-r-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red placeholder-stone-400 transition ${
-            displayError ? 'border-red-500 ring-1 ring-red-500' : 'border-stone-300'
+          aria-invalid={displayError ? true : undefined}
+          aria-describedby={displayError ? errorId : hintId}
+          className={`w-full min-w-0 h-12 bg-white border rounded-r-sm px-3.5 text-base text-forge placeholder:text-forge-500 focus:outline-none focus:border-forge transition-colors ${
+            displayError ? 'border-red-600' : 'border-lime-400'
           }`}
         />
       </div>
 
-      {/* Helper text or Error message */}
       {displayError ? (
-        <p className="text-[11px] text-red-600 font-medium leading-tight pt-0.5">
-          {displayError}
-        </p>
+        <p id={errorId} className="mt-1.5 text-xs text-red-700">{displayError}</p>
       ) : (
-        <p className="text-[10px] text-stone-400 leading-tight">
+        <p id={hintId} className="mt-1.5 text-xs text-forge-500 leading-relaxed">
           {selectedCountry.code === 'ET'
-            ? (isAm 
-                ? 'የኢትዮጵያ ስልክ በ09... (10 አሃዞች) ወይም በ+2519... (13 ፊደላት) ማስገባት ይችላሉ።' 
+            ? (isAm
+                ? 'የኢትዮጵያ ስልክ በ09... (10 አሃዞች) ወይም በ+2519... (13 ፊደላት) ማስገባት ይችላሉ።'
                 : 'Ethiopian customers can enter 09... (10 digits) or +2519... (13 chars).')
             : (isAm
                 ? `የ${selectedCountry.nameAm || selectedCountry.name} ዓለም አቀፍ ስልክ ከ"+" ጋር ያስገቡ።`

@@ -1,7 +1,12 @@
 /**
  * Exercises the Express side: webhook secret check, and the new-quote alert with its button.
- * Uses a scratch database (see bot.e2e.ts). Telegram's HTTP API is replaced by a recorder.
+ * Telegram's HTTP API is replaced by a recorder.
+ *
+ * DESTRUCTIVE: it submits a real quote through the API. `./guard.js` makes it run against
+ * SCRATCH_DATABASE_URL only -- DATABASE_URL from .env is ignored.
  */
+import './guard.js';
+
 process.env.TELEGRAM_BOT_TOKEN = '123456:TEST';
 process.env.TELEGRAM_WEBHOOK_SECRET = 'S3CRET';
 process.env.TELEGRAM_ADMIN_IDS = '1001';

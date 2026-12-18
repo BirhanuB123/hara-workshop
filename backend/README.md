@@ -16,7 +16,7 @@ Replacement for the Django backend. Same `/api` URLs and JSON shapes, so the Rea
 | Media copy to Cloudinary (`npm run media:upload`) | Written, not tested (needs your keys) |
 | Frontend images → Cloudinary + `site_images` table (`npm run images:migrate`, `GET /api/site-images/`) | Done; endpoint and loader tested, upload step needs your Cloudinary keys |
 | Telegram bot: customer tracking + staff commander (`src/bot`, webhook `POST /api/telegram/webhook`) | Done; 40 scripted checks pass (`npm test`), not yet tried against real Telegram |
-| Web admin API + login (`/api/auth/*`, `/api/admin/*`): dashboard, quotes, orders | Done; 40+ checks pass (`npm test`) and the screens were driven in a real browser |
+| Web admin API + login (`/api/auth/*`, `/api/admin/*`): dashboard, quotes, orders | Code done and the guards return 401 correctly. **No automated tests** — `test/admin.e2e.ts` was referenced by `npm test` but never written |
 | JWT login, staff write endpoints, orders, production, inventory, messaging, notifications, reports, Telegram bot webhook | Not started |
 
 ## First run
@@ -24,7 +24,7 @@ Replacement for the Django backend. Same `/api` URLs and JSON shapes, so the Rea
 ```bash
 cp .env.example .env            # fill DATABASE_URL (Neon), CORS_ORIGINS, Cloudinary, Telegram
 npm install                     # also runs `prisma generate`
-npm run db:push                 # creates the tables in Neon from prisma/schema.prisma
+npm run db:deploy               # creates/updates the tables from prisma/migrations
 SOURCE_DATABASE_URL=postgres://...django-db... npm run db:copy -- --dry   # row counts only
 SOURCE_DATABASE_URL=postgres://...django-db... npm run db:copy            # copy the data
 npm run media:upload -- /path/to/django/media   # Django uploads -> Cloudinary (same relative paths)
@@ -34,6 +34,60 @@ npm run dev                     # http://localhost:8000
 ```
 
 `db:copy` is safe to re-run (existing ids are skipped). Run it once against a Neon **branch** first.
+
+## Migrations
+
+The schema is versioned in `prisma/migrations`, not pushed ad hoc. `20261110000000_init` is a
+**baseline**: it was generated from the already-live database, so it describes the 30 tables that
+existed at cutover and must never be run against that database. Every change after it is a normal
+migration (`20261218140000_admin_sessions` is the first).
+
+```bash
+npm run db:status                      # which migrations are applied
+npm run db:migrate -- --name add_x     # local: edit schema.prisma, then generate + apply a migration
+npm run db:deploy                      # staging/production: apply pending migrations, never generate
+```
+
+On a database that predates this setup, mark the baseline as already applied **once**, then deploy
+the rest — otherwise Prisma tries to create tables that are already there:
+
+```bash
+npm run db:baseline                     # records 20261110000000_init without executing it
+npm run db:deploy                       # applies everything after the baseline
+```
+
+Use `npm run db:push` only on throwaway databases (the scratch branch the tests use). It applies the
+schema without recording a migration, which is what put `admin_sessions` in `schema.prisma` with no
+matching table in Neon.
+
+> **Deploy note:** the runtime Docker stage copies only `dist/` and installs with `--omit=dev`, so
+> neither the Prisma CLI nor `prisma/migrations` is present in the container — `npm run db:deploy`
+> cannot run there yet. Run it from your machine against the production `DATABASE_URL` before
+> promoting a deploy, or ask me to wire it into the image as a Railway pre-deploy command.
+
+## Backup and restore (Neon branches)
+
+Neon keeps a write-ahead history (24 h on Free, longer on paid plans), so any moment inside the
+retention window can be recovered. **The window is the whole safety net — a mistake older than it is
+unrecoverable.**
+
+**Before anything risky** (a migration, `db:copy`, a bulk edit) take a zero-cost snapshot. A branch
+is copy-on-write, so it costs nothing until it diverges:
+
+```bash
+neonctl branches create --name pre-migration-$(date +%Y%m%d) --parent main
+```
+
+**To undo a mistake** — Console → project → **Branches** → pick the branch the API uses → **Restore**
+→ *Restore from time* → enter a UTC timestamp a minute before the damage. Neon preserves the
+pre-restore state as a `*_old_*` branch, so the restore is itself reversible, and the connection
+string does not change.
+
+**To inspect before committing**, branch at the timestamp instead of restoring, point a scratch
+`DATABASE_URL` at it, confirm the rows are there, then restore for real.
+
+Check retention under **Settings → Storage**; raise it if 24 h is too tight for a workshop that may
+not notice a bad edit until the next morning.
 
 ## Checks before cutover
 
@@ -111,7 +165,31 @@ Every new website quote also appears in the management group with an **Open in b
 * Money and delete actions (convert, reject, cancel) ask for confirmation first.
 
 ### Tests
-`DATABASE_URL=<scratch db> npm run db:seed && npm test` plays full conversations (stranger, customer, manager, staff) against a recorder instead of Telegram. Use a scratch database: the tests edit quotes and orders.
+
+`npm test` plays full conversations (stranger, customer, manager, staff) against a recorder instead
+of Telegram.
+
+**These suites are destructive.** `test/bot.e2e.ts` empties `orders_order`, `orders_orderitem`,
+`production_productionjob` and `bot_staff` with unfiltered `deleteMany()` calls, creates quotes, and
+overwrites a product's price. On 2026-12-18 they were run against the live database and destroyed
+two orders, the staff allow-list and a product price.
+
+So they no longer read `DATABASE_URL`. `test/guard.ts` runs first and requires
+`SCRATCH_DATABASE_URL`, rejecting it when it resolves to the same database as `DATABASE_URL`
+(pooled and direct Neon hosts are treated as one). Without it the suites exit 1 before opening a
+connection.
+
+```bash
+neonctl branches create --name test-scratch --parent main   # or branch from the Console
+export SCRATCH_DATABASE_URL="postgresql://...test-scratch..."   # or set it in .env
+
+# db:deploy and db:seed read DATABASE_URL, NOT the scratch variable — point them at the
+# branch explicitly or they will hit production.
+DATABASE_URL="$SCRATCH_DATABASE_URL" npm run db:deploy
+DATABASE_URL="$SCRATCH_DATABASE_URL" npm run db:seed
+
+npm test     # the guard redirects the suites to SCRATCH_DATABASE_URL by itself
+```
 
 ## Web admin (`/admin`)
 

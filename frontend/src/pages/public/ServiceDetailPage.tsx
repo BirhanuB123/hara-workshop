@@ -210,6 +210,63 @@ export const APPROVED_SERVICE_CATEGORIES: Record<string, CategoryCardDef[]> = {
   ],
 };
 
+/**
+ * What each service actually does. Used as the fallback `offerings` when the API
+ * has none, so the "About our workshop practice" section still has content with
+ * the embedded catalog. Previously this copy lived on the services index and
+ * rendered nowhere.
+ */
+const SERVICE_CAPABILITIES: Record<string, { en: string[]; am: string[] }> = {
+  'metal-works': {
+    en: [
+      'Structural steel framing & heavy-gauge plate fabrication',
+      'High-precision MIG, TIG & arc welding with seamless joints',
+      'Automated CNC laser cutting & decorative perforated steel',
+      'Weather-resistant electrostatic anti-corrosion powder coating',
+      'Villas, commercial facilities, compound security & structural trusses',
+    ],
+    am: [
+      'ጠንካራ የብረት መዋቅሮች እና ከባድ ፕሌት ማምረቻ',
+      'በከፍተኛ ትክክለኛነት የተበየዱ MIG፣ TIG እና አርክ ብየዳዎች',
+      'የCNC ሌዘር መቁረጫ እና ውብ የጌጣጌጥ ብረት ቅርጾች',
+      'ዝገትን የሚከላከል የኤሌክትሮስታቲክ ፓውደር ኮት ቀለም',
+      'ለቪላዎች፣ የንግድ ተቋማት እና የግቢ ደህንነት መዋቅሮች',
+    ],
+  },
+  'wood-works': {
+    en: [
+      'Bespoke solid hardwood furniture (Tikur Inchet, Wanza, Teak, Walnut)',
+      'Custom modular kitchen suites & walk-in wardrobe cabinetry',
+      'Handcrafted executive office desks, boardroom tables & display shelving',
+      'Precision mortise-and-tenon structural wood joinery',
+      'Multi-coat satin, matte, or high-gloss moisture-resistant lacquer finishes',
+    ],
+    am: [
+      'ከጥቁር እንጨት፣ ዋንዛ፣ ቲክ እና ዎልነት የተሰሩ የቤትና የቢሮ እቃዎች',
+      'ብጁ ሞዱላር የኪችን ካቢኔቶች እና የልብስ ቁም ሳጥኖች',
+      'የስራ መሪ ቢሮ ጠረጴዛዎች፣ የስብሰባ ጠረጴዛዎች እና መደርደሪያዎች',
+      'በጥንቃቄ የተሰሩ ጠንካራ የእንጨት መገጣጠሚያዎች',
+      'እርጥበትን የሚቋቋም ሳቲን፣ ማት እና አንጸባራቂ የቫርኒሽ አጨራረስ',
+    ],
+  },
+  'hybrid-metal-wood': {
+    en: [
+      'Architectural floating cantilevered staircases with solid hardwood treads',
+      'Heavy structural steel-framed pergolas & outdoor living pavilions',
+      'Turnkey cafe, restaurant & modern retail commercial fitouts',
+      'Steel-supported hardwood ceilings, wall paneling & mezzanine platforms',
+      'Millimeter-precision on-site structural anchoring & lifetime warranty',
+    ],
+    am: [
+      'የብረት መዋቅር እና ጠንካራ የእንጨት ደረጃ ያላቸው ዘመናዊ ደረጃዎች',
+      'በብረት የተገነቡ ፐርጎላዎች እና የውጭ መዝናኛ ዳሶች',
+      'ለካፌዎች፣ ሬስቶራንቶች እና ሱቆች ሙሉ የውስጥ ማስዋቢያ ስራዎች',
+      'በብረት የተደገፉ የእንጨት ጣሪያዎች፣ ግድግዳዎች እና መደርደሪያዎች',
+      'በቦታው ላይ ትክክለኛ ገጠማ እና ዘላቂ የጥራት ዋስትና',
+    ],
+  },
+};
+
 const SERVICE_HERO_ASSETS: Record<string, string> = {
   'wood-works': img('/images/services/service-wood-works.jpg'),
   'metal-works': img('/images/services/service-metal-works.jpg'),
@@ -303,7 +360,7 @@ export const ServiceDetailPage: React.FC = () => {
       is_active: true,
       image: getServiceImageUrl(resolvedSlug),
       primary_image: getServiceImageUrl(resolvedSlug),
-      offerings: [],
+      offerings: SERVICE_CAPABILITIES[resolvedSlug]?.[language === 'am' ? 'am' : 'en'] ?? [],
       applications: [],
       materials: [],
       benefits: [],
@@ -465,19 +522,19 @@ export const ServiceDetailPage: React.FC = () => {
   if (error || !service) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-forge ">
+        <h2 className="text-2xl sm:text-3xl font-medium">
           {language === 'am' ? 'አገልግሎቱ አልተገኘም' : 'Service Not Found'}
         </h2>
-        <p className="text-sm text-forge-700">
+        <p className="text-forge-700 leading-relaxed">
           {language === 'am'
             ? 'የጠየቁት የዎርክሾፕ አገልግሎት አልተገኘም ወይም ወደ ሌላ ቦታ ተዛውሯል።'
             : 'The requested workshop capability does not exist or has been relocated.'}
         </p>
-        <Link 
-          to="/services" 
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-red text-white text-xs font-bold   rounded-sm hover:bg-brand-red-dark transition"
+        <Link
+          to="/services"
+          className="inline-flex items-center gap-2 h-12 px-6 bg-brand-red text-white text-sm font-semibold rounded-sm hover:bg-brand-red-dark transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> {t('common.backToServices')}
+          <ArrowLeft className="w-4 h-4" aria-hidden /> {t('common.backToServices')}
         </Link>
       </div>
     );
@@ -502,12 +559,24 @@ export const ServiceDetailPage: React.FC = () => {
   return (
     <div className="bg-lime min-h-screen text-left text-forge">
       {/* Hero */}
-      <section className="relative isolate overflow-hidden bg-forge text-white border-b-4 border-brand-red">
-        {heroImage && <img src={heroImage} alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover opacity-40" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-forge via-forge/70 to-forge/30" />
+      <section className="relative isolate overflow-hidden bg-forge text-white">
+        {/*
+          The photo was held at 40% opacity under a heavy gradient, which read as
+          grey mush. It runs at full strength now and the scrims carry the contrast.
+        */}
+        {heroImage && (
+          <img
+            src={heroImage}
+            alt=""
+            {...{ fetchpriority: 'high' }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-forge via-forge/70 to-forge/30" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-forge/80 via-forge/20 to-transparent" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-24">
-          <Link to="/services" className="inline-flex items-center gap-1.5 text-sm text-forge-200 hover:text-white transition-colors">
-            <ArrowLeft className="w-4 h-4" /> {t('common.backToServices')}
+          <Link to="/services" className="inline-flex items-center gap-1.5 h-11 text-sm text-forge-200 hover:text-white transition-colors">
+            <ArrowLeft className="w-4 h-4" aria-hidden /> {t('common.backToServices')}
           </Link>
           <h1 className="mt-6 max-w-3xl text-4xl sm:text-6xl font-medium leading-[1.05]">{meta.title}</h1>
           <p className="mt-5 max-w-2xl text-base sm:text-lg text-forge-200 leading-relaxed">{meta.subtitle}</p>
@@ -518,10 +587,10 @@ export const ServiceDetailPage: React.FC = () => {
             {service.turnaround_time && <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {service.turnaround_time}</span>}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <button onClick={(e) => handleRequestQuoteClick(e)} className="bg-brand-red hover:bg-brand-red-light text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+            <button onClick={(e) => handleRequestQuoteClick(e)} className="inline-flex items-center bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-7 h-14 rounded-sm transition-colors">
               {t('home.heroCtaQuote')}
             </button>
-            <Link to={`/products?service=${resolvedSlug}`} className="bg-white/10 backdrop-blur border border-white/40 hover:bg-white/20 text-white font-semibold px-7 py-3.5 rounded-sm transition-colors">
+            <Link to={`/products?service=${resolvedSlug}`} className="inline-flex items-center border border-white/50 hover:bg-white/10 text-white font-semibold px-7 h-14 rounded-sm transition-colors">
               {t('home.heroCtaExplore')}
             </Link>
           </div>
@@ -531,14 +600,15 @@ export const ServiceDetailPage: React.FC = () => {
       {/* What we make */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <h2 className="text-3xl sm:text-4xl font-medium">{t('services.offeringsTitle')} {meta.title}</h2>
-        <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
+        {/* Metal has three categories; a fixed 4-up would leave a dead column. */}
+        <div className={`mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 ${approvedCategories.length <= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           {approvedCategories.map((c) => (
             <Link key={c.slug} to={`/products?service=${resolvedSlug}&category=${c.slug}`} className="group block">
               <div className="aspect-[4/3] overflow-hidden rounded-sm bg-lime-50">
                 <img src={c.coverImage} alt={language === 'am' ? c.nameAm : c.name} loading="lazy" decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
-              <h3 className="mt-3 font-body text-base font-semibold group-hover:text-brand-red transition-colors">{language === 'am' ? c.nameAm : c.name}</h3>
+              <h3 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-brand-red transition-colors">{language === 'am' ? c.nameAm : c.name}</h3>
               <p className="text-sm text-forge-500 tabular-nums">{countFor(c)} {t('navigation.products').toLowerCase()}</p>
             </Link>
           ))}
@@ -568,7 +638,7 @@ export const ServiceDetailPage: React.FC = () => {
           <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 border-t-2 border-forge pt-8">
             {service.process_steps.map((p, idx) => (
               <li key={idx}>
-                <span className="font-display text-4xl text-brand-red">{idx + 1}</span>
+                <span className="font-display text-4xl text-timber" aria-hidden>{idx + 1}</span>
                 <h3 className="mt-2 text-lg font-medium">{p.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-forge-700">{p.description}</p>
               </li>
@@ -579,8 +649,8 @@ export const ServiceDetailPage: React.FC = () => {
 
       {/* More details, collapsed */}
       {hasMore && (
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-          <div className="divide-y divide-lime-300 border-y border-lime-300">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+          <div className="max-w-3xl divide-y divide-lime-300 border-y border-lime-300">
             {service.materials && service.materials.length > 0 && (
               <details className="group">
                 <summary className={summary}>{t('services.materialsTitle')}{plus}</summary>
@@ -635,22 +705,22 @@ export const ServiceDetailPage: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-6xl flex items-center justify-between text-xs text-forge-200 py-2 border-b border-forge-700"
+            className="w-full max-w-6xl flex items-center justify-between gap-4 text-sm text-forge-200 py-2 border-b border-forge-700"
           >
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white ">{meta.title}</span>
-              <span>•</span>
-              <span className="font-mono">{t('common.preview')} {activeImageIndex + 1} {t('common.of')} {gallery.length}</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-semibold text-white truncate">{meta.title}</span>
+              <span aria-hidden>•</span>
+              <span className="tabular-nums shrink-0">{t('common.preview')} {activeImageIndex + 1} {t('common.of')} {gallery.length}</span>
             </div>
             
             <button
               type="button"
               onClick={() => setActiveImageIndex(null)}
-              className="p-2 bg-forge hover:bg-forge-800 text-white rounded-sm border border-stone-700 transition"
+              className="w-11 h-11 shrink-0 inline-flex items-center justify-center bg-forge-800 hover:bg-forge-700 text-white rounded-sm border border-forge-600 transition-colors"
               title={t('common.close')}
               aria-label={t('common.close')}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden />
             </button>
           </div>
 
@@ -670,11 +740,11 @@ export const ServiceDetailPage: React.FC = () => {
                     e.stopPropagation();
                     setActiveImageIndex((prev) => (prev! - 1 + gallery.length) % gallery.length);
                   }}
-                  className="absolute left-2 sm:left-4 p-3 bg-stone-900/80 hover:bg-forge text-white rounded-sm backdrop-blur-md border border-stone-700 transition"
+                  className="absolute left-2 sm:left-4 w-12 h-12 inline-flex items-center justify-center bg-forge-900/85 hover:bg-forge-800 text-white rounded-sm backdrop-blur-md border border-forge-600 transition-colors"
                   title={t('common.previous')}
                   aria-label={t('common.previous')}
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  <ChevronLeft className="w-6 h-6" aria-hidden />
                 </button>
 
                 <button
@@ -683,11 +753,11 @@ export const ServiceDetailPage: React.FC = () => {
                     e.stopPropagation();
                     setActiveImageIndex((prev) => (prev! + 1) % gallery.length);
                   }}
-                  className="absolute right-2 sm:right-4 p-3 bg-stone-900/80 hover:bg-forge text-white rounded-sm backdrop-blur-md border border-stone-700 transition"
+                  className="absolute right-2 sm:right-4 w-12 h-12 inline-flex items-center justify-center bg-forge-900/85 hover:bg-forge-800 text-white rounded-sm backdrop-blur-md border border-forge-600 transition-colors"
                   title={t('common.next')}
                   aria-label={t('common.next')}
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-6 h-6" aria-hidden />
                 </button>
               </>
             )}
@@ -697,7 +767,7 @@ export const ServiceDetailPage: React.FC = () => {
             <p className="text-sm font-semibold text-white">
               {gallery[activeImageIndex].caption || meta.title}
             </p>
-            <p className="text-[11px] text-forge-500 mt-0.5">
+            <p className="text-xs text-forge-300 mt-1">
               {t('services.lightboxHint')}
             </p>
           </div>

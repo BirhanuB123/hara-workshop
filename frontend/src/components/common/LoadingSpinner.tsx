@@ -14,20 +14,14 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center py-16 text-center space-y-3"
+      className="flex flex-col items-center justify-center py-24 text-center gap-4"
     >
       <div
         className={`w-10 h-10 border-3 border-t-brand-red rounded-full animate-spin ${
-          isDark ? 'border-metal-700' : 'border-stone-200'
+          isDark ? 'border-forge-700' : 'border-lime-300'
         }`}
       />
-      <span
-        className={`text-xs font-semibold uppercase tracking-wider ${
-          isDark ? 'text-metal-400' : 'text-stone-500'
-        }`}
-      >
-        {text}
-      </span>
+      <span className={`text-sm ${isDark ? 'text-forge-400' : 'text-forge-500'}`}>{text}</span>
     </div>
   );
 };

@@ -1,8 +1,13 @@
 /**
  * Plays a full conversation against the bot with Telegram's API replaced by a recorder.
- * WARNING: it edits quotes/orders in DATABASE_URL, so point it at a scratch database seeded with `npm run db:seed`.
- *   DATABASE_URL=postgresql://... npm run test:bot
+ *
+ * DESTRUCTIVE: it empties the orders, order items, production jobs and bot staff tables,
+ * creates quotes and overwrites a product's price. `./guard.js` makes it run against
+ * SCRATCH_DATABASE_URL only -- DATABASE_URL from .env is ignored.
+ *   SCRATCH_DATABASE_URL=postgresql://... npm run test:bot
  */
+import './guard.js';
+
 process.env.TELEGRAM_BOT_TOKEN = '123456:TEST';
 process.env.TELEGRAM_ADMIN_IDS = '1001';
 process.env.TELEGRAM_GROUP_CHAT_ID = '-100500';
