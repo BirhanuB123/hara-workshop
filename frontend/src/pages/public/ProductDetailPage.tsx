@@ -10,6 +10,7 @@ import { useProductOrderStore } from '../../store/productOrderStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl, resolveProductImagePath } from '../../utils/productUtils';
 import { img } from '../../utils/siteImages';
+import { formatETB } from '../../utils/money';
 
 export const ProductDetailPage: React.FC = () => {
   const { serviceSlug, productSlug, id } = useParams<{ 
@@ -285,9 +286,8 @@ export const ProductDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-end gap-x-10 gap-y-4 py-5 border-y border-lime-300">
             <div>
               <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
-              {/* "ETB 28,000", matching every other price on the site. */}
               <span className="text-3xl font-medium tabular-nums">
-                {price > 0 ? `ETB ${price.toLocaleString('en-US')}` : t('products.bySpecification')}
+                {price > 0 ? formatETB(price, language) : t('products.bySpecification')}
               </span>
               {price > 0 && <span className="block text-xs text-forge-500">{language === 'am' ? `ለ${product.unit || 'አንድ'}` : `per ${product.unit || 'unit'}`}</span>}
             </div>
@@ -363,7 +363,7 @@ export const ProductDetailPage: React.FC = () => {
                     <img src={getProductImageUrl(rel)} alt={localize(rel, 'name')} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   </div>
                   <h3 className="mt-3 font-body text-base font-semibold leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-brand-red transition-colors">{localize(rel, 'name')}</h3>
-                  {rp > 0 && <p className="mt-1 text-sm font-semibold tabular-nums">ETB {rp.toLocaleString('en-US')}</p>}
+                  {rp > 0 && <p className="mt-1 text-sm font-semibold tabular-nums">{formatETB(rp, language)}</p>}
                 </Link>
               );
             })}

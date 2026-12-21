@@ -185,8 +185,16 @@ model ProductImage {
   image      String   @db.VarChar(500)
   is_primary Boolean  @default(false)
   caption    String?  @db.VarChar(150)
+  /// Gallery position. Before this existed, order was implied by is_primary then upload date;
+  /// the migration backfills that same sequence so nothing moves on the public site.
+  order      Int      @default(0)
+  /// Cloudinary public_id, needed to delete the file when the row goes. Empty on rows that
+  /// predate admin uploads (Django-era images) — those are removed from the database only,
+  /// because guessing a public_id from a URL risks destroying the wrong asset.
+  public_id  String   @default("") @db.VarChar(255)
 
   @@index([product_id])
+  @@index([product_id, order])
   @@map("products_productimage")
 }
 

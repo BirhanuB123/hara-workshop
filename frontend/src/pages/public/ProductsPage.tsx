@@ -7,6 +7,7 @@ import { useLanguageStore } from '../../store/languageStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { MATERIALS, Material } from '../../data/catalogCategories';
 import { getProductImageUrl } from '../../utils/productUtils';
+import { formatETB } from '../../utils/money';
 
 const PAGE = 24;
 
@@ -184,7 +185,7 @@ export const ProductsPage: React.FC = () => {
                     {price > 0 && (
                       <p className="mt-1.5 leading-tight">
                         <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
-                        <span className="text-sm font-semibold tabular-nums whitespace-nowrap">ETB {price.toLocaleString('en-US')}</span>
+                        <span className="text-sm font-semibold tabular-nums whitespace-nowrap">{formatETB(price, language)}</span>
                       </p>
                     )}
                   </Link>

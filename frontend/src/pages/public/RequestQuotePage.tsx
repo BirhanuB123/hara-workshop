@@ -9,7 +9,7 @@ import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl, mapServiceCategoryToDropdown } from '../../utils/productUtils';
 import { PhoneInputWithCountry } from '../../components/common/PhoneInputWithCountry';
 import { validatePhoneNumber } from '../../utils/phoneValidation';
-import { img } from '../../utils/siteImages';
+import { formatETB } from '../../utils/money';
 import { QUOTE_AM } from '../../data/quoteCopy';
 import { MATERIALS } from '../../data/catalogCategories';
 
@@ -520,7 +520,7 @@ export const RequestQuotePage: React.FC = () => {
                 </dt>
                 <dd className="font-medium text-right">
                   {submittedResult.has_predefined_price && Number(submittedResult.estimated_baseline) > 0
-                    ? <span className="text-lg font-semibold tabular-nums">ETB {Number(submittedResult.estimated_baseline).toLocaleString('en-US')}</span>
+                    ? <span className="text-lg font-semibold tabular-nums">{formatETB(submittedResult.estimated_baseline, language)}</span>
                     : <span className="text-forge-700">{L('Price will be provided after reviewing your request.')}</span>}
                 </dd>
               </div>
@@ -832,7 +832,7 @@ export const RequestQuotePage: React.FC = () => {
               {hasPredefinedPrice && baselineQuote !== null ? (
                 <p className="mt-3 pt-3 border-t border-lime-300 flex items-baseline justify-between">
                   <span className="text-sm text-forge-700">{L('Approximate Workshop Baseline')}</span>
-                  <span className="text-lg font-semibold tabular-nums">ETB {baselineQuote.toLocaleString('en-US')}</span>
+                  <span className="text-lg font-semibold tabular-nums">{formatETB(baselineQuote, language)}</span>
                 </p>
               ) : (
                 <p className="mt-3 pt-3 border-t border-lime-300 text-sm text-forge-700">{L('Price will be provided after reviewing your request.')}</p>

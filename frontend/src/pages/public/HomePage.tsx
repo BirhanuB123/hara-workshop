@@ -7,6 +7,7 @@ import { useLanguageStore } from '../../store/languageStore';
 import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl } from '../../utils/productUtils';
 import { img } from '../../utils/siteImages';
+import { formatETB } from '../../utils/money';
 
 const TILES = [
   { to: '/products?service=metal-works', photo: '/images/services/service-metal-works.jpg', en: 'Metal Works', am: 'የብረት ሥራ' },
@@ -160,7 +161,7 @@ export const HomePage: React.FC = () => {
                       <p className="mt-1.5 leading-tight">
                         <span className="block text-xs text-forge-500">{t('products.startingPrice')}</span>
                         <span className="text-sm font-semibold text-forge tabular-nums whitespace-nowrap">
-                          ETB {price.toLocaleString('en-US')}
+                          {formatETB(price, language)}
                         </span>
                       </p>
                     )}

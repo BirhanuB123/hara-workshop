@@ -9,6 +9,7 @@ import { CATALOG_PRODUCTS } from '../../data/catalogProducts';
 import { getProductImageUrl, getServiceImageUrl, resolveProductImagePath } from '../../utils/productUtils';
 import { useProductOrderStore } from '../../store/productOrderStore';
 import { img } from '../../utils/siteImages';
+import { formatETB } from '../../utils/money';
 
 export interface CategoryCardDef {
   name: string;
@@ -546,7 +547,12 @@ export const ServiceDetailPage: React.FC = () => {
     : (service.image ? [{ id: 'hero', image: service.image, caption: service.title }] : []);
 
 
-  const heroImage = service.primary_image || service.image || SERVICE_HERO_ASSETS[resolvedSlug] || '';
+  /*
+   * Resolve through getServiceImageUrl like the services index does. Taking
+   * service.primary_image raw let the API's legacy `/media/services/<slug>.jpg`
+   * paths through, which 404 — that helper exists to intercept exactly those.
+   */
+  const heroImage = getServiceImageUrl(service) || SERVICE_HERO_ASSETS[resolvedSlug] || '';
   const fromPrice = Number(service.starting_price);
   const countFor = (c: CategoryCardDef) => {
     const n = safeProducts.filter((p) => p.sku?.toUpperCase().startsWith(`${c.skuPrefix}-`)).length;
@@ -582,7 +588,7 @@ export const ServiceDetailPage: React.FC = () => {
           <p className="mt-5 max-w-2xl text-base sm:text-lg text-forge-200 leading-relaxed">{meta.subtitle}</p>
           <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-forge-200">
             {fromPrice > 0 && (
-              <span>{t('products.startingPrice')} <strong className="text-white tabular-nums">ETB {fromPrice.toLocaleString('en-US')}</strong>{service.price_unit ? ` / ${service.price_unit}` : ''}</span>
+              <span>{t('products.startingPrice')} <strong className="text-white tabular-nums">{formatETB(fromPrice, language)}</strong>{service.price_unit ? ` / ${service.price_unit}` : ''}</span>
             )}
             {service.turnaround_time && <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {service.turnaround_time}</span>}
           </p>
